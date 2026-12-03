@@ -1,0 +1,8 @@
+*.sqlite
+*.sqlite-*
+storage/
+examples/basic/storage/
+.DS_Store
+/*.exe
+/*.test
+/*.out

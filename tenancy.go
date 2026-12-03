@@ -1,0 +1,388 @@
+package tenancy
+
+import (
+	"context"
+	"fmt"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/cache"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	"github.com/martinshaw/laravel-go-tenancy/bootstrappers"
+	"github.com/martinshaw/laravel-go-tenancy/database"
+	"github.com/martinshaw/laravel-go-tenancy/identification"
+	"github.com/martinshaw/laravel-go-tenancy/jobs"
+	"github.com/martinshaw/laravel-go-tenancy/migrations"
+	"github.com/martinshaw/laravel-go-tenancy/models"
+	"github.com/martinshaw/laravel-go-tenancy/pipeline"
+)
+
+// Package is the Laravel for Go multi-tenancy package.
+type Package struct {
+	configure []func(*Config)
+	cfg       Config
+	pool      *database.Pool
+	template  string
+	basePath  string
+}
+
+// New returns the package. Each configure function changes settings after they
+// are read from the environment.
+func New(configure ...func(*Config)) *Package {
+	return &Package{configure: configure}
+}
+
+// From returns the Package installed on ctx's application.
+func From(ctx context.Context) *Package {
+	return laravel.ServicesOf[*Package](ctx)
+}
+
+// Config returns the resolved configuration.
+func (p *Package) Config() Config { return p.cfg }
+
+// Pool returns the tenant database pool.
+func (p *Package) Pool() *database.Pool { return p.pool }
+
+// Register installs the package in an application.
+func (p *Package) Register(app *laravel.Registrar) error {
+	cfg := defaultConfig()
+	cfg.applyEnv(app.Env())
+	for _, change := range p.configure {
+		change(&cfg)
+	}
+	if err := cfg.validate(); err != nil {
+		return err
+	}
+	if !cfg.SingleDatabase && len(cfg.Drivers) == 0 {
+		return fmt.Errorf("tenancy: Config.Drivers is required for multi-database tenancy (pass the same drivers as Options.Drivers)")
+	}
+
+	appCfg := app.Config()
+	p.template = cfg.Database.TemplateURL
+	if p.template == "" {
+		p.template = appCfg.Database.URL
+	}
+	p.basePath = appCfg.App.BasePath
+	p.pool = database.NewPool(cfg.Drivers, cfg.Database.MaxConnectionsPerTenant, cfg.Database.IdleTimeout, p.basePath)
+
+	if len(cfg.Bootstrappers) == 0 {
+		if cfg.SingleDatabase {
+			cfg.Bootstrappers = []Bootstrapper{
+				bootstrappers.Cache{},
+				bootstrappers.Filesystem{},
+				bootstrappers.Queue{},
+				bootstrappers.Session{},
+			}
+		} else {
+			cfg.Bootstrappers = p.defaultBootstrappers()
+		}
+	} else {
+		cfg.Bootstrappers = p.wireBootstrappers(cfg.Bootstrappers)
+	}
+	p.cfg = cfg
+
+	app.Services(p)
+	app.Migrations(migrations.All...)
+	app.Commands(
+		&ListTenants{Package: p},
+		&MigrateTenants{Package: p},
+		&MigrateFreshTenants{Package: p},
+		&SeedTenants{Package: p},
+	)
+	return nil
+}
+
+func (p *Package) defaultBootstrappers() []Bootstrapper {
+	return []Bootstrapper{
+		&bootstrappers.Database{Pool: p.pool, URL: p.tenantURL},
+		bootstrappers.Cache{},
+		bootstrappers.Filesystem{},
+		bootstrappers.Queue{},
+		bootstrappers.Session{},
+	}
+}
+
+func (p *Package) wireBootstrappers(list []Bootstrapper) []Bootstrapper {
+	out := make([]Bootstrapper, 0, len(list))
+	for _, b := range list {
+		switch v := b.(type) {
+		case *bootstrappers.Database:
+			if v.Pool == nil {
+				v.Pool = p.pool
+			}
+			if v.URL == nil {
+				v.URL = p.tenantURL
+			}
+			out = append(out, v)
+		default:
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
+func (p *Package) tenantURL(tenant models.Tenant) (string, error) {
+	if u := tenant.DatabaseURL(); u != "" {
+		return u, nil
+	}
+	name := tenant.DatabaseName()
+	if name == "" {
+		name = database.DefaultDatabaseName(p.cfg.Database.NamePrefix, tenant.ID)
+	}
+	return database.BuildURL(p.cfg.Database.TemplateURL, p.template, name)
+}
+
+func (p *Package) tenantName(tenant models.Tenant) string {
+	if name := tenant.DatabaseName(); name != "" {
+		return name
+	}
+	return database.DefaultDatabaseName(p.cfg.Database.NamePrefix, tenant.ID)
+}
+
+// Finder returns an identification finder configured from package settings.
+func (p *Package) Finder() identification.Finder {
+	return identification.Finder{
+		Column:       p.cfg.Identification.TenantColumn,
+		SingleDomain: p.cfg.Identification.SingleDomainTenants,
+		Cache:        p.cfg.Identification.ResolverCache,
+		CacheTTL:     p.cfg.Identification.ResolverCacheTTL,
+	}
+}
+
+// ByDomain returns domain identification middleware wired to this package.
+func (p *Package) ByDomain() identification.InitializeTenancyByDomain {
+	return identification.InitializeTenancyByDomain{
+		Finder:     p.Finder(),
+		Initialize: p.Initialize,
+		Central:    p.cfg.CentralDomains,
+		CentralCtx: Central,
+	}
+}
+
+// BySubdomain returns subdomain identification middleware.
+func (p *Package) BySubdomain() identification.InitializeTenancyBySubdomain {
+	return identification.InitializeTenancyBySubdomain{
+		Finder:     p.Finder(),
+		Initialize: p.Initialize,
+		Central:    p.cfg.CentralDomains,
+		CentralCtx: Central,
+	}
+}
+
+// ByDomainOrSubdomain returns combined domain/subdomain middleware.
+func (p *Package) ByDomainOrSubdomain() identification.InitializeTenancyByDomainOrSubdomain {
+	return identification.InitializeTenancyByDomainOrSubdomain{
+		Finder:     p.Finder(),
+		Initialize: p.Initialize,
+		Central:    p.cfg.CentralDomains,
+		CentralCtx: Central,
+	}
+}
+
+// ByPath returns path identification middleware.
+func (p *Package) ByPath() identification.InitializeTenancyByPath {
+	return identification.InitializeTenancyByPath{
+		Finder:     p.Finder(),
+		Initialize: p.Initialize,
+		Parameter:  p.cfg.Identification.PathParameter,
+		CentralCtx: Central,
+	}
+}
+
+// ByRequestData returns header/query/cookie identification middleware.
+func (p *Package) ByRequestData() identification.InitializeTenancyByRequestData {
+	return identification.InitializeTenancyByRequestData{
+		Finder:         p.Finder(),
+		Initialize:     p.Initialize,
+		Header:         p.cfg.Identification.Header,
+		QueryParameter: p.cfg.Identification.QueryParameter,
+		Cookie:         p.cfg.Identification.Cookie,
+		CentralCtx:     Central,
+	}
+}
+
+// ByOriginHeader returns Origin-header identification middleware.
+func (p *Package) ByOriginHeader() identification.InitializeTenancyByOriginHeader {
+	return identification.InitializeTenancyByOriginHeader{
+		Finder:     p.Finder(),
+		Initialize: p.Initialize,
+		Central:    p.cfg.CentralDomains,
+		CentralCtx: Central,
+	}
+}
+
+// PreventCentral returns middleware that blocks central hosts on tenant routes.
+func (p *Package) PreventCentral() identification.PreventAccessFromUnwantedDomains {
+	return identification.PreventAccessFromUnwantedDomains{Central: p.cfg.CentralDomains}
+}
+
+// CreateTenant creates a tenant row and runs the create pipeline when enabled.
+func (p *Package) CreateTenant(ctx context.Context, tenant *models.Tenant) error {
+	if tenant.ID == "" {
+		return fmt.Errorf("tenancy: tenant id is required")
+	}
+	if tenant.DatabaseName() == "" && !p.cfg.SingleDatabase {
+		tenant.SetDatabaseName(p.tenantName(*tenant))
+	}
+	central := Central(ctx)
+	if err := model.Create(central, tenant); err != nil {
+		return err
+	}
+	if p.cfg.AutoProvision && !p.cfg.SingleDatabase {
+		return p.Provision(central, *tenant)
+	}
+	return nil
+}
+
+// CreateDomain attaches a domain to a tenant (multi-domain mode).
+func (p *Package) CreateDomain(ctx context.Context, tenantID, host string) error {
+	host = identification.NormalizeHost(host)
+	if host == "" {
+		return fmt.Errorf("tenancy: invalid domain")
+	}
+	if identification.IsCentral(host, p.cfg.CentralDomains) {
+		return fmt.Errorf("tenancy: domain %q is a central domain", host)
+	}
+	d := models.Domain{Domain: host, TenantID: tenantID}
+	return model.Create(Central(ctx), &d)
+}
+
+// DeleteTenant runs teardown (if enabled) and deletes the tenant row.
+func (p *Package) DeleteTenant(ctx context.Context, tenant models.Tenant) error {
+	central := Central(ctx)
+	if p.cfg.AutoTeardown && !p.cfg.SingleDatabase {
+		if err := p.Teardown(central, tenant); err != nil {
+			return err
+		}
+	}
+	_, err := model.Query[models.Tenant]().WhereEq("id", tenant.ID).Delete(central)
+	return err
+}
+
+// Provision runs the create pipeline for an existing tenant.
+func (p *Package) Provision(ctx context.Context, tenant models.Tenant) error {
+	return pipeline.Run(ctx, tenant, p.createJobs())
+}
+
+// Teardown runs the delete pipeline.
+func (p *Package) Teardown(ctx context.Context, tenant models.Tenant) error {
+	return pipeline.Run(ctx, tenant, p.deleteJobs())
+}
+
+func (p *Package) createJobs() []pipeline.Job {
+	if len(p.cfg.CreatePipeline) > 0 {
+		out := make([]pipeline.Job, 0, len(p.cfg.CreatePipeline))
+		for _, j := range p.cfg.CreatePipeline {
+			out = append(out, adaptJob(j))
+		}
+		return out
+	}
+	return []pipeline.Job{
+		&lazyCreateDatabase{Package: p},
+		jobs.MigrateDatabase{
+			Open:       p.openTenant,
+			Migrations: p.cfg.TenantMigrations,
+		},
+	}
+}
+
+func (p *Package) deleteJobs() []pipeline.Job {
+	if len(p.cfg.DeletePipeline) > 0 {
+		out := make([]pipeline.Job, 0, len(p.cfg.DeletePipeline))
+		for _, j := range p.cfg.DeletePipeline {
+			out = append(out, adaptJob(j))
+		}
+		return out
+	}
+	return []pipeline.Job{
+		&lazyDeleteDatabase{Package: p},
+	}
+}
+
+type jobAdapter struct{ Job }
+
+func adaptJob(j Job) pipeline.Job { return jobAdapter{j} }
+
+func (a jobAdapter) Name() string { return a.Job.Name() }
+func (a jobAdapter) Handle(ctx context.Context, tenant models.Tenant) error {
+	return a.Job.Handle(ctx, tenant)
+}
+
+type lazyCreateDatabase struct{ Package *Package }
+
+func (*lazyCreateDatabase) Name() string { return "CreateDatabase" }
+
+func (j *lazyCreateDatabase) Handle(ctx context.Context, tenant models.Tenant) error {
+	manager, err := j.Package.manager(ctx)
+	if err != nil {
+		return err
+	}
+	return jobs.CreateDatabase{
+		Manager: manager,
+		NameFor: j.Package.tenantName,
+		URLFor:  j.Package.tenantURL,
+		Persist: func(ctx context.Context, tenant models.Tenant) error {
+			_, err := model.Query[models.Tenant]().WhereEq("id", tenant.ID).Update(ctx, db.Values{
+				"data": tenant.Data,
+			})
+			return err
+		},
+	}.Handle(ctx, tenant)
+}
+
+type lazyDeleteDatabase struct{ Package *Package }
+
+func (*lazyDeleteDatabase) Name() string { return "DeleteDatabase" }
+
+func (j *lazyDeleteDatabase) Handle(ctx context.Context, tenant models.Tenant) error {
+	manager, err := j.Package.manager(ctx)
+	if err != nil {
+		return err
+	}
+	return jobs.DeleteDatabase{
+		Manager: manager,
+		NameFor: j.Package.tenantName,
+		Close:   j.Package.pool.CloseTenant,
+	}.Handle(ctx, tenant)
+}
+
+func (p *Package) manager(ctx context.Context) (database.Manager, error) {
+	central := db.From(Central(ctx))
+	return database.ManagerFor(central, p.template)
+}
+
+func (p *Package) openTenant(_ context.Context, tenant models.Tenant) (*db.DB, error) {
+	url, err := p.tenantURL(tenant)
+	if err != nil {
+		return nil, err
+	}
+	return p.pool.Get(tenant.ID, url)
+}
+
+// BelongsToTenant returns a fail-closed scoped query for single-DB mode.
+func BelongsToTenant[T any](ctx context.Context, column string) (*model.Builder[T], error) {
+	return database.Scoped[T](ctx, func(ctx context.Context) (string, bool) {
+		t, ok := TenantFrom(ctx)
+		return t.ID, ok
+	}, column)
+}
+
+// Central returns a context bound to the central database when tenancy has
+// preserved it; otherwise returns ctx unchanged.
+func Central(ctx context.Context) context.Context {
+	if c, ok := bootstrappers.CentralFrom(ctx); ok {
+		return c.Context(ctx)
+	}
+	return ctx
+}
+
+// TenantCache returns the tenant-scoped cache from context.
+func TenantCache(ctx context.Context) *cache.Cache {
+	return bootstrappers.CacheFrom(ctx)
+}
+
+// StoragePath joins a relative key under the tenant filesystem prefix.
+func StoragePath(ctx context.Context, key string) (string, error) {
+	return bootstrappers.StoragePath(ctx, key)
+}

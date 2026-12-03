@@ -1,0 +1,51 @@
+# Getting started
+
+## 1. Install and register
+
+```bash
+go get github.com/martinshaw/laravel-go-tenancy
+```
+
+```go
+tenancy.New(func(cfg *tenancy.Config) {
+    cfg.Drivers = []db.Driver{sqlite.Driver} // or postgres.Driver / mysql.Driver
+    cfg.CentralDomains = []string{"localhost"}
+    cfg.Identification.SingleDomainTenants = true
+    cfg.TenantMigrations = tenantMigrations.All
+})
+```
+
+`Config.Drivers` must match the drivers listed in `Options.Drivers`.
+
+## 2. Migrate the central database
+
+```bash
+laravel migrate
+```
+
+This creates `tenants` and `domains` (domains is unused when single-domain mode is on).
+
+## 3. Create a tenant
+
+```go
+domain := "acme.localhost"
+tenant := models.Tenant{ID: "acme", Domain: &domain}
+err := tenancy.From(ctx).CreateTenant(ctx, &tenant)
+```
+
+With multi-database mode, create automatically provisions a database and runs `TenantMigrations`.
+
+## 4. Add tenant routes
+
+```go
+pkg := tenancy.From(r) // or keep the package value from New
+
+route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing.Router) {
+    route.Get("/", func(r *web.Request) *web.Response {
+        t, _ := tenancy.TenantFrom(r)
+        return web.Text(t.ID)
+    })
+})
+```
+
+Visit `http://acme.localhost/` and you should see `acme` while queries hit the tenant database.

@@ -1,0 +1,95 @@
+# laravel-go-tenancy
+
+Multi-tenancy for [Laravel for Go](https://laravel.com/go). Identify a tenant from the request, initialize a request-scoped tenant context, and keep tenant data isolated—by default with a dedicated database and pooled connections per tenant.
+
+**Module:** `github.com/martinshaw/laravel-go-tenancy`
+
+## Install
+
+```bash
+go get github.com/martinshaw/laravel-go-tenancy
+```
+
+List the package in `bootstrap/app.go`:
+
+```go
+import (
+    laravel "go.laravel.com"
+    "go.laravel.com/db"
+    "go.laravel.com/db/postgres"
+
+    "github.com/martinshaw/laravel-go-tenancy"
+)
+
+Packages: []laravel.Package{
+    tenancy.New(func(cfg *tenancy.Config) {
+        cfg.Drivers = []db.Driver{postgres.Driver} // same as Options.Drivers
+        cfg.CentralDomains = []string{"localhost"}
+        cfg.TenantMigrations = tenantMigrations.All
+    }),
+},
+```
+
+Run central migrations (`tenants`, `domains` tables are registered by the package):
+
+```bash
+laravel migrate
+```
+
+## Quick start
+
+1. Create a tenant and domain (single-domain mode shown):
+
+```go
+pkg := tenancy.From(ctx)
+domain := "acme.example.test"
+tenant := models.Tenant{ID: "acme", Domain: &domain}
+if err := pkg.CreateTenant(ctx, &tenant); err != nil {
+    return err
+}
+```
+
+2. Protect tenant routes with identification middleware:
+
+```go
+route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing.Router) {
+    route.Get("/", home.Show)
+})
+```
+
+3. Inside a tenant request, queries use that tenant’s database pool. Use `tenancy.Central(ctx)` only when you intentionally need the central database.
+
+## Security and isolation
+
+- **Fail closed:** unknown hosts, paths, or headers are denied (404 by default).
+- **Multi-database (default):** each tenant gets its own DB; pooled `db.Open` connections are keyed by tenant id and closed on delete.
+- **Single-database (opt-in):** `tenancy.BelongsToTenant` refuses to query without a tenant in context.
+- **Cache / files / sessions / queues:** bootstrappers namespace keys and paths by tenant id; path helpers reject `..` escapes.
+- **Central access:** only via `tenancy.Central(ctx)` after the database bootstrapper has run.
+
+## Documentation
+
+See [docs/](docs/) for the full guide:
+
+- [Introduction](docs/introduction.md)
+- [How it works](docs/how-it-works.md)
+- [Getting started](docs/getting-started.md)
+- [Configuration](docs/configuration.md)
+- [Security and isolation](docs/security.md)
+- [Tenants and domains](docs/tenants-and-domains.md)
+- [Identification](docs/identification.md)
+- [Bootstrappers](docs/bootstrappers.md)
+- [Multi-database tenancy](docs/multi-database.md)
+- [Single-database tenancy](docs/single-database.md)
+- [Events and pipelines](docs/events.md)
+- [Commands](docs/commands.md)
+- [Testing](docs/testing.md)
+
+## Requirements
+
+- Go 1.27+
+- Laravel for Go (`go.laravel.com`)
+
+## License
+
+MIT
