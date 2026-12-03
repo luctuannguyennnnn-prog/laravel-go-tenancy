@@ -2,6 +2,7 @@ package tenancy
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"sync"
 
@@ -42,11 +43,15 @@ func (c *ListTenants) Run(ctx context.Context, out *console.Console) error {
 // MigrateTenants runs tenant migrations for all (or selected) tenants.
 type MigrateTenants struct {
 	Package *Package
-	Tenants string `flag:"tenants" desc:"Comma-separated tenant ids (default: all)"`
+	Tenants string
 }
 
 func (*MigrateTenants) Name() string        { return "tenants:migrate" }
 func (*MigrateTenants) Description() string { return "Run migrations for tenant databases" }
+
+func (c *MigrateTenants) Flags(flags *flag.FlagSet) {
+	flags.StringVar(&c.Tenants, "tenants", "", "Comma-separated tenant ids (default: all)")
+}
 
 func (c *MigrateTenants) Run(ctx context.Context, out *console.Console) error {
 	tenants, err := c.Package.loadTenants(Central(ctx), c.Tenants)
@@ -67,12 +72,16 @@ func (c *MigrateTenants) Run(ctx context.Context, out *console.Console) error {
 // MigrateFreshTenants drops all tables on each tenant database and re-migrates.
 type MigrateFreshTenants struct {
 	Package *Package
-	Tenants string `flag:"tenants" desc:"Comma-separated tenant ids (default: all)"`
+	Tenants string
 }
 
 func (*MigrateFreshTenants) Name() string { return "tenants:migrate-fresh" }
 func (*MigrateFreshTenants) Description() string {
 	return "Drop all tables on tenant databases and re-run migrations"
+}
+
+func (c *MigrateFreshTenants) Flags(flags *flag.FlagSet) {
+	flags.StringVar(&c.Tenants, "tenants", "", "Comma-separated tenant ids (default: all)")
 }
 
 func (c *MigrateFreshTenants) Run(ctx context.Context, out *console.Console) error {
@@ -94,11 +103,15 @@ func (c *MigrateFreshTenants) Run(ctx context.Context, out *console.Console) err
 // SeedTenants runs Config.TenantSeed inside each tenant context.
 type SeedTenants struct {
 	Package *Package
-	Tenants string `flag:"tenants" desc:"Comma-separated tenant ids (default: all)"`
+	Tenants string
 }
 
 func (*SeedTenants) Name() string        { return "tenants:seed" }
 func (*SeedTenants) Description() string { return "Seed tenant databases using Config.TenantSeed" }
+
+func (c *SeedTenants) Flags(flags *flag.FlagSet) {
+	flags.StringVar(&c.Tenants, "tenants", "", "Comma-separated tenant ids (default: all)")
+}
 
 func (c *SeedTenants) Run(ctx context.Context, out *console.Console) error {
 	seed := c.Package.cfg.TenantSeed

@@ -15,6 +15,13 @@ client := laraveltest.New(t, laravel.Options{
     Drivers:  []db.Driver{sqlite.Driver},
     Packages: []laravel.Package{pkg},
     Config:   laraveltest.Config(),
+    Routes: laravel.Routes{
+        Web: func(route *routing.Router, _ *config.Config) {
+            route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing.Router) {
+                route.Get("/app", home)
+            })
+        },
+    },
 }, laraveltest.RefreshDatabase)
 ```
 
@@ -22,4 +29,15 @@ Drive domain identification with absolute URLs (`http://acme.test/…`) so `Requ
 
 Call `tenancy.End(ctx)` between manual `Initialize` calls when a test must return to the central context.
 
-See `security_test.go` for isolation examples.
+## Package test map
+
+| File | Covers |
+| --- | --- |
+| `security_test.go` | Cross-tenant isolation, fail-closed ID, pool reuse, filesystem escapes |
+| `identification_test.go` | Domain, subdomain, path, request data, Origin, multi-domain, EnsureTenant |
+| `early_test.go` | Early identification + universal / route modes |
+| `lifecycle_test.go` | Create/provision/delete, Run, pipelines, `From` |
+| `single_database_test.go` | `BelongsToTenant` scoping |
+| `bootstrappers_test.go` | Cache, session, queue, filesystem, `Central` |
+| `commands_test.go` | `tenants:list|migrate|migrate-fresh|seed` |
+| `config_test.go` / `context_test.go` | Env/validation and context helpers |

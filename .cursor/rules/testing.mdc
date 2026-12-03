@@ -13,3 +13,5 @@ alwaysApply: false
 - Isolation regressions belong in `security_test.go`.
 - Prefer `t.Parallel` only when tests do not share package-level mutable pools incorrectly; pool is per `Package` instance from `newApp`.
 - Example app is under `examples/basic` (own `go.mod` + `replace`); do not break `replace => ../..`.
+- Shared helpers: `newApp` / `newTestApp` / `createTenant` / `seedNote` in `helpers_test.go`.
+- Feature coverage map: see `docs/testing.md`. Command flags use `Flags(*flag.FlagSet)`, not struct tags.
