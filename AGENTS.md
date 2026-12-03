@@ -57,7 +57,15 @@ cd examples/basic && go mod tidy && go run .
 
 ## Out of scope unless explicitly requested
 
-Early identification / route modes, universal routes, Postgres RLS, parallel PHP-style `-p` migrate (we already have bounded goroutine concurrency), resource syncing, pending tenants.
+Postgres RLS, parallel PHP-style `-p` migrate (we already have bounded goroutine concurrency), resource syncing, pending tenants.
+
+## Early identification / universal routes
+
+- Opt-in via `Identification.EarlyIdentification` (or `TENANCY_EARLY_IDENTIFICATION`).
+- Register installs `EarlyIdentify` on **Web and API** stacks (not Global) so path params work.
+- Route modes: `CentralRoute` / `TenantRoute` / `UniversalRoute` markers; unmarked uses `DefaultRouteMode` (default `tenant`).
+- Per-route without early ID: `pkg.Universal()`.
+- Do not stack `ByDomain`/`ByPath` on the same routes as early ID (re-init fails).
 
 ## When changing behavior
 

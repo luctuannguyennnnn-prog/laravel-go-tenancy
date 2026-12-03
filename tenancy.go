@@ -90,6 +90,20 @@ func (p *Package) Register(app *laravel.Registrar) error {
 		&MigrateFreshTenants{Package: p},
 		&SeedTenants{Package: p},
 	)
+	if cfg.Identification.EarlyIdentification {
+		// Always re-bind: Laravel may call Register more than once across
+		// fresh Registrars (e.g. test refresh). Append is correct for a new
+		// stack; Replace keeps a single instance if the type is already present.
+		early := p.EarlyIdentify()
+		app.Middleware(func(m *laravel.Middleware) {
+			if !m.Web.Replace(early) {
+				m.Web.Append(early)
+			}
+			if !m.API.Replace(early) {
+				m.API.Append(early)
+			}
+		})
+	}
 	return nil
 }
 
@@ -215,6 +229,75 @@ func (p *Package) ByOriginHeader() identification.InitializeTenancyByOriginHeade
 // PreventCentral returns middleware that blocks central hosts on tenant routes.
 func (p *Package) PreventCentral() identification.PreventAccessFromUnwantedDomains {
 	return identification.PreventAccessFromUnwantedDomains{Central: p.cfg.CentralDomains}
+}
+
+// EarlyIdentify returns early identification middleware wired to this package.
+// Prefer enabling Identification.EarlyIdentification so Register installs it on
+// the Web and API stacks automatically.
+func (p *Package) EarlyIdentify() identification.EarlyIdentify {
+	mode := p.cfg.Identification.DefaultRouteMode
+	if mode == "" {
+		mode = identification.ModeTenant
+	}
+	strategy := p.cfg.Identification.EarlyStrategy
+	if strategy == "" {
+		strategy = identification.StrategyDomain
+	}
+	return identification.EarlyIdentify{
+		Finder:             p.Finder(),
+		Initialize:         p.Initialize,
+		Strategy:           strategy,
+		Central:            p.cfg.CentralDomains,
+		PathParameter:      p.cfg.Identification.PathParameter,
+		Header:             p.cfg.Identification.Header,
+		QueryParameter:     p.cfg.Identification.QueryParameter,
+		Cookie:             p.cfg.Identification.Cookie,
+		DefaultMode:        mode,
+		CentralCtx:         Central,
+		AlreadyInitialized: Initialized,
+	}
+}
+
+// Universal returns middleware that initializes tenancy when a tenant can be
+// resolved and continues centrally otherwise. Use on specific routes without
+// enabling EarlyIdentification.
+func (p *Package) Universal() identification.Universal {
+	strategy := p.cfg.Identification.EarlyStrategy
+	if strategy == "" {
+		strategy = identification.StrategyDomain
+	}
+	return identification.Universal{
+		Finder:             p.Finder(),
+		Initialize:         p.Initialize,
+		Strategy:           strategy,
+		Central:            p.cfg.CentralDomains,
+		PathParameter:      p.cfg.Identification.PathParameter,
+		Header:             p.cfg.Identification.Header,
+		QueryParameter:     p.cfg.Identification.QueryParameter,
+		Cookie:             p.cfg.Identification.Cookie,
+		CentralCtx:         Central,
+		AlreadyInitialized: Initialized,
+	}
+}
+
+// CentralRoute marks a route (or group) as central under early identification.
+func (p *Package) CentralRoute() identification.CentralRoute {
+	return identification.CentralRoute{}
+}
+
+// TenantRoute marks a route (or group) as tenant-required under early identification.
+func (p *Package) TenantRoute() identification.TenantRoute {
+	return identification.TenantRoute{}
+}
+
+// UniversalRoute marks a route (or group) as universal under early identification.
+func (p *Package) UniversalRoute() identification.UniversalRoute {
+	return identification.UniversalRoute{}
+}
+
+// EnsureTenant denies requests that reach a handler without an initialized tenant.
+func (p *Package) EnsureTenant() identification.EnsureInitialized {
+	return identification.EnsureInitialized{Check: Initialized}
 }
 
 // CreateTenant creates a tenant row and runs the create pipeline when enabled.

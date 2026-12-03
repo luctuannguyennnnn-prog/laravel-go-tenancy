@@ -57,6 +57,20 @@ route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing
 })
 ```
 
+Or enable early identification and mark route modes:
+
+```go
+tenancy.New(func(cfg *tenancy.Config) {
+    cfg.Identification.EarlyIdentification = true
+    // DefaultRouteMode is tenant (fail closed). Mark exceptions:
+})
+route.Middleware(pkg.CentralRoute()).Get("/", central.Home)
+route.Middleware(pkg.UniversalRoute()).Get("/status", status.Show)
+route.Get("/app", tenant.Home) // unmarked → tenant required
+```
+
+Use `pkg.Universal()` on a single route when you want identify-or-continue without enabling early identification globally.
+
 3. Inside a tenant request, queries use that tenant’s database pool. Use `tenancy.Central(ctx)` only when you intentionally need the central database.
 
 ## Security and isolation

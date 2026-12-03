@@ -6,19 +6,20 @@ alwaysApply: false
 
 # Identification
 
-Canonical code: `identification/middleware.go`, `identification/resolve.go`.
+Canonical code: `identification/middleware.go`, `identification/resolve.go`,
+`identification/early.go`, `identification/mode.go`, `identification/markers.go`,
+`identification/strategy.go`.
 User docs: `docs/identification.md`.
 
 ## Rules
 
 - Normalize hosts with `NormalizeHost` (lowercase, strip port, reject junk).
 - Resolve tenants on the **central** connection (`CentralCtx` / `tenancy.Central`).
-- On miss: `db.IsNotFound` → Fail/404; other errors → `web.Fail`.
+- On miss for tenant-required modes: `db.IsNotFound` → Fail/404; other errors → `web.Fail`.
+- Universal / central modes must not 404 on miss — continue without initializing.
 - Order for request data: header → query → cookie.
 - Subdomain mode requires non-empty `CentralDomains`.
-- Pair domain-style middleware with `PreventAccessFromUnwantedDomains` / `PreventCentral` on tenant route groups.
+- Pair domain-style middleware with `PreventAccessFromUnwantedDomains` / `PreventCentral` on tenant route groups (when not using early ID markers).
 - Keep path/header values length-bounded; reject path segments with `/`.
-
-## Not implemented here (do not fake it)
-
-Early identification / route modes, universal routes (continue without tenant). Ask before adding.
+- Early ID belongs on Web/API stacks (after route match), not Global, when path strategy is used.
+- Mode markers are detected from `r.Route().Middleware` type names; last marker wins.

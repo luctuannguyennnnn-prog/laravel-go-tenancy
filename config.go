@@ -8,6 +8,8 @@ import (
 
 	"go.laravel.com/config"
 	"go.laravel.com/db"
+
+	"github.com/martinshaw/laravel-go-tenancy/identification"
 )
 
 // Config holds package settings. Applications change it with New(...), or via
@@ -94,6 +96,17 @@ type IdentificationConfig struct {
 	ResolverCacheTTL time.Duration
 	// SingleDomainTenants looks up domains on tenants.domain instead of domains.
 	SingleDomainTenants bool
+
+	// EarlyIdentification registers EarlyIdentify on the Web and API stacks so
+	// tenancy can initialize before route handlers (and path params are
+	// available). Opt-in; default false keeps fail-closed route middleware.
+	EarlyIdentification bool
+	// EarlyStrategy selects how EarlyIdentify / Universal resolve tenants
+	// (default domain).
+	EarlyStrategy identification.Strategy
+	// DefaultRouteMode is used when a route has no CentralRoute / TenantRoute /
+	// UniversalRoute marker (default tenant = fail closed).
+	DefaultRouteMode identification.RouteMode
 }
 
 func defaultConfig() Config {
@@ -113,6 +126,8 @@ func defaultConfig() Config {
 			Cookie:           "tenant",
 			PathParameter:    "tenant",
 			ResolverCacheTTL: time.Hour,
+			EarlyStrategy:    identification.StrategyDomain,
+			DefaultRouteMode: identification.ModeTenant,
 		},
 	}
 }
@@ -133,6 +148,13 @@ func (c *Config) applyEnv(env *config.Env) {
 	c.Identification.TenantColumn = env.String("TENANCY_TENANT_COLUMN", c.Identification.TenantColumn)
 	c.Identification.ResolverCache = env.Bool("TENANCY_RESOLVER_CACHE", c.Identification.ResolverCache)
 	c.Identification.SingleDomainTenants = env.Bool("TENANCY_SINGLE_DOMAIN_TENANTS", c.Identification.SingleDomainTenants)
+	c.Identification.EarlyIdentification = env.Bool("TENANCY_EARLY_IDENTIFICATION", c.Identification.EarlyIdentification)
+	if strategy := env.String("TENANCY_EARLY_STRATEGY", ""); strategy != "" {
+		c.Identification.EarlyStrategy = identification.Strategy(strategy)
+	}
+	if mode := env.String("TENANCY_DEFAULT_ROUTE_MODE", ""); mode != "" {
+		c.Identification.DefaultRouteMode = identification.RouteMode(mode)
+	}
 }
 
 func (c Config) validate() error {
@@ -145,6 +167,23 @@ func (c Config) validate() error {
 	for _, d := range c.CentralDomains {
 		if strings.TrimSpace(d) == "" {
 			return fmt.Errorf("tenancy: CentralDomains must not contain empty values")
+		}
+	}
+	if c.Identification.EarlyIdentification {
+		switch c.Identification.EarlyStrategy {
+		case "", identification.StrategyDomain, identification.StrategySubdomain,
+			identification.StrategyDomainOrSubdomain, identification.StrategyPath,
+			identification.StrategyRequestData, identification.StrategyOrigin:
+		default:
+			return fmt.Errorf("tenancy: unknown EarlyStrategy %q", c.Identification.EarlyStrategy)
+		}
+		switch c.Identification.DefaultRouteMode {
+		case "", identification.ModeTenant, identification.ModeCentral, identification.ModeUniversal:
+		default:
+			return fmt.Errorf("tenancy: unknown DefaultRouteMode %q", c.Identification.DefaultRouteMode)
+		}
+		if c.Identification.EarlyStrategy == identification.StrategySubdomain && len(c.CentralDomains) == 0 {
+			return fmt.Errorf("tenancy: EarlyStrategy subdomain requires CentralDomains")
 		}
 	}
 	return nil

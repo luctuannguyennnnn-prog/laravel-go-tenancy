@@ -19,6 +19,9 @@ Settings come from environment variables and `tenancy.New(func(cfg *Config) { ..
 | `TENANCY_TENANT_COLUMN` | Lookup column for path/request data (default `id`) |
 | `TENANCY_RESOLVER_CACHE` | Cache successful resolves |
 | `TENANCY_SINGLE_DOMAIN_TENANTS` | Store domain on `tenants.domain` |
+| `TENANCY_EARLY_IDENTIFICATION` | Register early identify on Web/API stacks |
+| `TENANCY_EARLY_STRATEGY` | Early/universal strategy (`domain`, `subdomain`, `domain_or_subdomain`, `path`, `request_data`, `origin`) |
+| `TENANCY_DEFAULT_ROUTE_MODE` | Unmarked route mode (`tenant`, `central`, `universal`) |
 
 ## Important fields
 
@@ -28,3 +31,6 @@ Settings come from environment variables and `tenancy.New(func(cfg *Config) { ..
 - `Bootstrappers` — override the default set
 - `CreatePipeline` / `DeletePipeline` — replace default provision/teardown jobs
 - `AutoProvision` / `AutoTeardown` — default `true`
+- `Identification.EarlyIdentification` — opt-in early ID (default `false`)
+- `Identification.EarlyStrategy` — how early/universal resolve (default `domain`)
+- `Identification.DefaultRouteMode` — unmarked routes (default `tenant`, fail closed)
