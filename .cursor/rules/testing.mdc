@@ -1,0 +1,15 @@
+---
+description: Package test patterns with laraveltest
+globs: "**/*_test.go,helpers_test.go"
+alwaysApply: false
+---
+
+# Testing
+
+- Use `laraveltest.New` + `Packages: []laravel.Package{pkg}` + `laraveltest.RefreshDatabase`.
+- SQLite temp dirs: `Database.TemplateURL = "sqlite:" + filepath.Join(dir, "{database}")`.
+- Set `cfg.Drivers = []db.Driver{sqlite.Driver}` and the same on `Options.Drivers`.
+- Domain identification: `client.Get("http://acme.test/path")`, not Host headers alone.
+- Isolation regressions belong in `security_test.go`.
+- Prefer `t.Parallel` only when tests do not share package-level mutable pools incorrectly; pool is per `Package` instance from `newApp`.
+- Example app is under `examples/basic` (own `go.mod` + `replace`); do not break `replace => ../..`.

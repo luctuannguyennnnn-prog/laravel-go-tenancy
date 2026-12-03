@@ -1,0 +1,6 @@
+# Keep agent context lean; source of truth is still in git.
+examples/basic/storage/
+**/*.sqlite
+**/*.sqlite-*
+**/*.test
+**/*.out

@@ -1,0 +1,29 @@
+---
+description: Go and Laravel for Go package conventions
+globs: "**/*.go"
+alwaysApply: false
+---
+
+# Go package conventions
+
+## Laravel for Go package API
+
+- Implement `Register(app *laravel.Registrar) error`; keep it idempotent.
+- Read settings from `app.Env()` then apply `New(func(*Config))` hooks.
+- Register with `app.Services(p)`, `app.Migrations(...)`, `app.Commands(...)`.
+- Middleware: types with `Handle(r *web.Request, next web.Next) *web.Response`.
+- Tenant DB: `db.Open` + reuse via `database.Pool`; bind with `conn.Context(ctx)`.
+- Central escape hatch: preserve prior `*db.DB` and expose `tenancy.Central(ctx)`.
+
+## Idioms
+
+- Small focused packages under the module (`identification`, `bootstrappers`, `database`, …).
+- Export factories on `*tenancy.Package` (`ByDomain`, `ByPath`, …) that close over `Initialize`.
+- Errors: wrap with `fmt.Errorf("tenancy: ...: %w", err)` at boundaries.
+- Domain tests: use absolute URLs (`http://acme.test/...`) so `Request.Host` is set; `WithHeader("Host", ...)` is unreliable in webtest.
+
+## Avoid
+
+- Mutating host app global config as the primary tenancy switch.
+- Opening a new `*db.DB` per request without the pool.
+- Unscoped single-DB queries when tenant context is missing.

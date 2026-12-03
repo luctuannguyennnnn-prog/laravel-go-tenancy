@@ -1,0 +1,66 @@
+# Agent guide — laravel-go-tenancy
+
+Module: `github.com/martinshaw/laravel-go-tenancy`  
+Package import root: `github.com/martinshaw/laravel-go-tenancy` (name `tenancy`)  
+Framework: Laravel for Go (`go.laravel.com` v0.1.x), Go **1.27+**
+
+## What this repo is
+
+A **library package** (not an app). Host apps install it with `go get` and `Packages: []laravel.Package{tenancy.New(...)}`.
+
+Human docs live in `docs/`. Prefer those over inventing behavior. Do **not** rebrand or cite third-party PHP tenancy products in docs/README.
+
+## Read first (cheap orientation)
+
+| File | Why |
+| --- | --- |
+| [tenancy.go](tenancy.go) | `Package`, `Register`, lifecycle, middleware factories |
+| [context.go](context.go) | `Initialize` / `End` / `TenantFrom` — context-only tenant state |
+| [config.go](config.go) | `Config`, env keys |
+| [security_test.go](security_test.go) | Isolation contracts you must not break |
+| [docs/security.md](docs/security.md) | Security guarantees |
+
+Skip bulk-reading all of `docs/` unless the task is documentation.
+
+## Hard invariants
+
+1. **Tenant state on `context.Context` only** — never package-level “current tenant.”
+2. **Services for infrastructure** — `*tenancy.Package` (pool, config) via `app.Services` / `tenancy.From(ctx)`.
+3. **Fail closed by default** — unknown identity → deny (404), not silent central.
+4. **Central DB only via `tenancy.Central(ctx)`** after the database bootstrapper.
+5. **`BelongsToTenant` must error** when no tenant is in context.
+6. **Multi-DB needs `Config.Drivers`** (same drivers as host `Options.Drivers`).
+7. Keep **pooled** per-tenant `*db.DB`; close on tenant delete.
+
+## Layout map
+
+```
+tenancy.go, context.go, config.go, commands.go  # package surface
+bootstrappers/   # Database, Cache, Filesystem, Queue, Session
+identification/  # middleware + resolvers
+database/        # Pool, managers, BelongsToTenant
+models/ migrations/ jobs/ pipeline/ events/
+docs/            # user-facing docs
+examples/basic/  # runnable demo (replace → ../..)
+*_test.go        # laraveltest; domain hosts use http://tenant.test/...
+```
+
+## Commands agents should run
+
+```bash
+export PATH=/usr/local/go/bin:$PATH   # if needed on Cloud VMs
+go test ./...
+go build ./...
+# example:
+cd examples/basic && go mod tidy && go run .
+```
+
+## Out of scope unless explicitly requested
+
+Early identification / route modes, universal routes, Postgres RLS, parallel PHP-style `-p` migrate (we already have bounded goroutine concurrency), resource syncing, pending tenants.
+
+## When changing behavior
+
+- Update matching `docs/*.md` briefly.
+- Extend `security_test.go` for any isolation-sensitive change.
+- Keep `Register` idempotent (Laravel may call it more than once).

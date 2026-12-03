@@ -1,0 +1,15 @@
+---
+description: Bootstrappers, pools, and DB isolation
+globs: "bootstrappers/**/*.go,database/**/*.go,jobs/**/*.go"
+alwaysApply: false
+---
+
+# Bootstrappers and database
+
+- Bootstrapper API: `Bootstrap(ctx, tenant) (context.Context, error)` + `Revert(ctx) context.Context`.
+- Revert in reverse order; only revert what successfully bootstrapped (`context.go`).
+- `database.Pool`: one `*db.DB` per tenant id; `CloseTenant` on delete.
+- URL building: `database.BuildURL` / `{database}` template; validate DB names before DDL.
+- Managers: Postgres / MySQL / SQLite in `database/managers.go` — identify by URL scheme or dialect.
+- Cache/filesystem/session/queue: namespace by tenant id; filesystem must reject `..` segments (`StoragePath`).
+- Single-DB: `database.Scoped` / `tenancy.BelongsToTenant` — **error if no tenant**.

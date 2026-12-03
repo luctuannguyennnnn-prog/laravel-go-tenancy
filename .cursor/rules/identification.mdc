@@ -1,0 +1,24 @@
+---
+description: Tenant identification middleware and resolvers
+globs: "identification/**/*.go"
+alwaysApply: false
+---
+
+# Identification
+
+Canonical code: `identification/middleware.go`, `identification/resolve.go`.
+User docs: `docs/identification.md`.
+
+## Rules
+
+- Normalize hosts with `NormalizeHost` (lowercase, strip port, reject junk).
+- Resolve tenants on the **central** connection (`CentralCtx` / `tenancy.Central`).
+- On miss: `db.IsNotFound` → Fail/404; other errors → `web.Fail`.
+- Order for request data: header → query → cookie.
+- Subdomain mode requires non-empty `CentralDomains`.
+- Pair domain-style middleware with `PreventAccessFromUnwantedDomains` / `PreventCentral` on tenant route groups.
+- Keep path/header values length-bounded; reject path segments with `/`.
+
+## Not implemented here (do not fake it)
+
+Early identification / route modes, universal routes (continue without tenant). Ask before adding.

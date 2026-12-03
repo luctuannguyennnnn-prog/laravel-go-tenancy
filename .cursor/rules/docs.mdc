@@ -1,0 +1,12 @@
+---
+description: Documentation tone and sync rules
+globs: "docs/**/*.md,README.md,examples/**/*.md"
+alwaysApply: false
+---
+
+# Docs
+
+- First-party voice for this module only. No competitor PHP tenancy branding.
+- Keep each doc one job; link rather than duplicate large sections.
+- When APIs change, update the matching page under `docs/` and the README quick start if needed.
+- Prefer concrete Go snippets that match real exports (`tenancy.New`, `pkg.ByDomain`, `tenancy.Central`).

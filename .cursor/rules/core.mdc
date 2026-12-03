@@ -1,0 +1,16 @@
+---
+description: Core invariants for the laravel-go-tenancy package
+alwaysApply: true
+---
+
+# laravel-go-tenancy — core
+
+- Module path: `github.com/martinshaw/laravel-go-tenancy`. Do not rename casually.
+- This is a Laravel for Go **package** (`laravel.Package`), not a full application.
+- Start from `AGENTS.md` and the files it lists; do not dump entire `docs/` into context.
+- **Context = request/job tenant state.** **Service (`*tenancy.Package`) = pool/config/helpers.**
+- Never store the current tenant in globals/singletons.
+- Identification failures deny by default; do not silently fall through to central unless implementing a feature that was explicitly requested.
+- Do not mention or brand competing PHP tenancy libraries in README/docs.
+- Prefer extending existing patterns in `tenancy.go`, `identification/`, `bootstrappers/`, `database/`.
+- After Go edits: `go test ./...`. Isolation changes require `security_test.go` updates.
