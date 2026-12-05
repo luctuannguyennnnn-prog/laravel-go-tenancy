@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { highlightCode } from "../lib/docs";
 
 const base = import.meta.env.BASE_URL;
 const installCmd = "go get github.com/martinshaw/laravel-go-tenancy@latest";
@@ -12,6 +13,27 @@ const sections = [
   { id: "security", label: "Security" },
   { id: "docs", label: "Docs" },
 ];
+
+const identifySnippet = await highlightCode(`pkg.OnCentral(route, func(route *routing.Router) {
+  route.Get("/", centralHome)
+})
+
+route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing.Router) {
+  route.Get("/", tenantHome)
+  route.Get("/dashboard", dashboard)
+})`, "go");
+
+const bootstrapSnippet = await highlightCode(`ctx, err := tenancy.Initialize(ctx, tenant)
+if err != nil {
+  return web.Fail(err)
+}
+defer tenancy.End(ctx)
+
+db := database.DB(ctx) // tenant connection`, "go");
+
+const isolateSnippet = await highlightCode(`// BelongsToTenant errors without a tenant
+posts, err := model.Query[Post]().
+  Get(ctx)`, "go");
 ---
 <BaseLayout title="laravel-go-tenancy">
   <main id="main">
@@ -210,14 +232,7 @@ const sections = [
           </p>
           <a class="text-link" href={`${base}docs/identification/`}>Identification docs <span aria-hidden="true">›</span></a>
         </div>
-        <pre class="code-panel"><code>{`pkg.OnCentral(route, func(route *routing.Router) {
-  route.Get("/", centralHome)
-})
-
-route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing.Router) {
-  route.Get("/", tenantHome)
-  route.Get("/dashboard", dashboard)
-})`}</code></pre>
+        <Fragment set:html={identifySnippet} />
       </div>
     </section>
 
@@ -232,13 +247,7 @@ route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing
           </p>
           <a class="text-link" href={`${base}docs/bootstrappers/`}>Bootstrappers docs <span aria-hidden="true">›</span></a>
         </div>
-        <pre class="code-panel"><code>{`ctx, err := tenancy.Initialize(ctx, tenant)
-if err != nil {
-  return web.Fail(err)
-}
-defer tenancy.End(ctx)
-
-db := database.DB(ctx) // tenant connection`}</code></pre>
+        <Fragment set:html={bootstrapSnippet} />
       </div>
     </section>
 
@@ -253,9 +262,7 @@ db := database.DB(ctx) // tenant connection`}</code></pre>
           </p>
           <a class="text-link" href={`${base}docs/multi-database/`}>Multi-database docs <span aria-hidden="true">›</span></a>
         </div>
-        <pre class="code-panel"><code>{`// BelongsToTenant errors without a tenant
-posts, err := model.Query[Post]().
-  Get(ctx)`}</code></pre>
+        <Fragment set:html={isolateSnippet} />
       </div>
     </section>
 
@@ -803,18 +810,41 @@ posts, err := model.Query[Post]().
       gap: 3rem;
       align-items: center;
     }
+
+    .split > :global(.code-panel) {
+      min-width: 0;
+      max-width: 100%;
+    }
   }
 
-  .code-panel {
+  /* Injected Shiki HTML has no Astro scope attr — style via :global. */
+  :global(pre.code-panel) {
     margin: 0;
     padding: 1.15rem 1.25rem;
-    border: 1px solid var(--line);
+    border: 1px solid #2a2a27;
     border-radius: var(--radius);
-    background: var(--ink);
-    color: #eeeee9;
+    background: #22272e !important;
+    color: #adbac7;
+    font-family: var(--font-mono);
     font-size: 0.8125rem;
     line-height: 1.55;
     overflow-x: auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :global(pre.code-panel code) {
+    font-family: inherit;
+    font-size: inherit;
+    background: transparent;
+    padding: 0;
+    border: 0;
+    color: inherit;
+  }
+
+  :global(pre.code-panel.shiki .line) {
+    display: inline-block;
+    width: 100%;
   }
 
   .text-link {
