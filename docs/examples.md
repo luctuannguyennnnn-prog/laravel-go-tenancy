@@ -23,6 +23,7 @@ CI runs `go test ./...` and `go build` in **every** `examples/*/` module (see
 
 | Example | Identification | Herd site (central) |
 | --- | --- | --- |
+| [`saas-helpdesk`](../examples/saas-helpdesk) | Product demo (`OnCentral` + `BySubdomain`) | `laravel-go-tenancy-example-saas-helpdesk.com.test` |
 | [`basic`](../examples/basic) | `ByDomain` | `laravel-go-tenancy-example-basic.com.test` |
 | [`path`](../examples/path) | `ByPath` (`/{tenant}/`) | `laravel-go-tenancy-example-path.com.test` |
 | [`subdomain`](../examples/subdomain) | `BySubdomain` | `laravel-go-tenancy-example-subdomain.com.test` |
@@ -53,9 +54,27 @@ Site names and tenant aliases are defined in each example’s
 
 ### Herd process note
 
-Herd starts a separate `go run .` per linked hostname (central + each tenant
-alias). After code or data changes, use `./scripts/reset-data.sh` (or
-`teardown.sh`) so every alias picks up a fresh process.
+Herd starts a separate Go process per linked hostname (central + each tenant
+alias); binaries often live in the go-build cache, so a naive `pkill` on the
+project path can miss them. Example `scripts/site.sh` stops those upstreams by
+listen port (and any process still holding `storage/` FDs). After code or data
+changes, use `./scripts/reset-data.sh` (or `teardown.sh`) so every alias drops
+stale SQLite handles — otherwise one host can keep reading a deleted DB file
+while another writes a newly created one at the same path.
+
+## SaaS helpdesk (`examples/saas-helpdesk`)
+
+Practical **multi-tenant support desk**: central host for marketing, org list,
+signup, and a cross-org ticket list that closes rows via `pkg.Run` into each
+tenant DB; each organization is a subdomain with its own ticket inbox and
+SQLite database. A **DB** debug dialog on every page dumps the active
+connection’s tables. Shows isolation (Acme tickets never appear on Beta)
+rather than another identification-method sample. Uses `OnCentral` +
+`PreventCentral` / `BySubdomain`.
+
+- Central: http://laravel-go-tenancy-example-saas-helpdesk.com.test/
+- Acme: http://acme.laravel-go-tenancy-example-saas-helpdesk.com.test/
+- Beta: http://beta.laravel-go-tenancy-example-saas-helpdesk.com.test/
 
 ## Basic (`examples/basic`): domain
 

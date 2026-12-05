@@ -24,3 +24,8 @@ cd examples/path
 ./scripts/teardown.sh
 go test ./...
 ```
+
+Herd may keep a separate Go process per linked hostname. After wiping `storage/`,
+use `./scripts/reset-data.sh` or `./scripts/teardown.sh` so every upstream drops
+stale SQLite file handles (same path, new inode).
+

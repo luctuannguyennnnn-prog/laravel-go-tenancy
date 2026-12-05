@@ -58,6 +58,12 @@ for d in examples/*/; do (cd "$d" && go test ./... && go build -o /dev/null .); 
 cd examples/basic && ./scripts/setup.sh
 ```
 
+Herd demos: one Go process per linked hostname; example `scripts/site.sh`
+`stop_herd_app_servers` must kill by listen port + `storage/` FDs (not only
+`pkill` on the project path). Always use each example’s `reset-data.sh` /
+`teardown.sh` after wiping SQLite — see [docs/examples.md](docs/examples.md).
+
+
 ## Out of scope unless explicitly requested
 
 Postgres RLS, parallel PHP-style `-p` migrate (we already have bounded goroutine concurrency), resource syncing, pending tenants.

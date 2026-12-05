@@ -103,13 +103,14 @@ TLD). Stored tenant domains become `….com.test` when aliases are active.
 
 ### Herd runs one Go process per linked hostname
 
-Herd starts a separate `go run .` for the central site **and** for each tenant
-alias. After code or data changes, stop **all** of them or a hostname may keep
-proxying to a stale upstream (symptom: one tenant works, another 404s on a
-route you just added).
+Herd starts a separate Go process for the central site **and** for each tenant
+alias (binaries often live in the go-build cache). After code or data changes,
+stop **all** of them or a hostname may keep an old upstream — including an open
+FD on a **deleted** SQLite file after `storage/` is wiped (symptom: central
+shows an update, one tenant host still serves old rows).
 
-`setup.sh`, `reset-data.sh`, and `teardown.sh` call `stop_herd_app_servers` for
-that reason. You can also run:
+`setup.sh`, `reset-data.sh`, and `teardown.sh` call `stop_herd_app_servers`
+(kills by Herd listen port + anything holding `storage/` FDs). You can also run:
 
 ```bash
 ./scripts/reset-data.sh
