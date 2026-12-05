@@ -9,13 +9,16 @@ go get github.com/martinshaw/laravel-go-tenancy
 ```go
 tenancy.New(func(cfg *tenancy.Config) {
     cfg.Drivers = []db.Driver{sqlite.Driver} // or postgres.Driver / mysql.Driver
-    cfg.CentralDomains = []string{"localhost"}
+    cfg.CentralDomains = []string{"localhost", "example.com"}
     cfg.Identification.SingleDomainTenants = true
     cfg.TenantMigrations = tenantMigrations.All
 })
 ```
 
-`Config.Drivers` must match the drivers listed in `Options.Drivers`.
+`Config.Drivers` must match the drivers listed in `Options.Drivers`. List every
+hostname that serves the <abbr title="shared application that is not a tenant">central</abbr>
+app in `CentralDomains` (exact host match; `example.com` does not block tenant
+hosts like `acme.example.com`).
 
 ## 2. Migrate the central database
 
@@ -23,17 +26,23 @@ tenancy.New(func(cfg *tenancy.Config) {
 laravel migrate
 ```
 
-This creates `tenants` and `domains` (domains is unused when single-domain mode is on).
+This creates `tenants` and `domains` (domains is unused when single-domain mode
+is on).
 
 ## 3. Create a tenant
 
 ```go
-domain := "acme.localhost"
+domain := "acme.example.com"
 tenant := models.Tenant{ID: "acme", Domain: &domain}
 err := tenancy.From(ctx).CreateTenant(ctx, &tenant)
 ```
 
-With multi-database mode, create automatically provisions a database and runs `TenantMigrations`.
+With multi-database mode, create automatically provisions a database and runs
+`TenantMigrations`.
+
+On a [Laravel Herd](herd.md) site with `APP_ENV=local`, the package will rewrite
+the domain to `acme.example.com.test` and create a Herd alias when Herd is
+available, so redirects that use `*tenant.Domain` open the real local hostname.
 
 ## 4. Add tenant routes
 
@@ -48,4 +57,6 @@ route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing
 })
 ```
 
-Visit `http://acme.localhost/` and you should see `acme` while queries hit the tenant database.
+Visit the tenant host (for example `http://acme.example.com/` locally, or
+`http://acme.example.com.test/` under Herd) and you should see `acme` while
+queries hit the tenant database.

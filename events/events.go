@@ -22,3 +22,13 @@ type TenancyInitialized struct {
 type TenancyEnded struct {
 	TenantID string
 }
+
+// DomainCreated is dispatched after a domains-table row is inserted.
+type DomainCreated struct {
+	Domain models.Domain
+}
+
+// DomainDeleted is dispatched after a domains-table row is removed.
+type DomainDeleted struct {
+	Domain models.Domain
+}

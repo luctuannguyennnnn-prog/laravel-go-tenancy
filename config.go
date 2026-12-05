@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 
+	"github.com/martinshaw/laravel-go-tenancy/herd"
 	"github.com/martinshaw/laravel-go-tenancy/identification"
 )
 
@@ -58,6 +59,41 @@ type Config struct {
 	// AutoTeardown runs DeletePipeline when a tenant is deleted through the
 	// package helpers (DeleteTenant).
 	AutoTeardown bool
+
+	// Herd controls optional Laravel Herd site aliases for tenant domains in
+	// the local environment. See docs/herd.md.
+	Herd HerdConfig
+}
+
+// HerdConfig configures automatic Laravel Herd aliases for tenant domains.
+//
+// When Enabled (default true) and Herd is detected in an allowed environment
+// (default APP_ENV=local), CreateDomain / CreateTenant rewrite hostnames onto
+// the Herd TLD (tenant.example.com → tenant.example.com.test), run
+// `herd link`, and DeleteDomain / DeleteTenant run `herd unlink`. Opt out with
+// TENANCY_HERD_ALIASES=false. Failures are soft: domain CRUD still succeeds.
+type HerdConfig struct {
+	// Enabled turns automatic Herd domain rewrite and aliases on or off.
+	// Default true; effective only when Herd is detected. Set
+	// TENANCY_HERD_ALIASES=false to opt out.
+	Enabled bool
+
+	// Binary is the Herd CLI name or path (default "herd").
+	// Override with TENANCY_HERD_BINARY.
+	Binary string
+
+	// TLD is appended to tenant hostnames when Herd aliases are active
+	// (default "test"). Herd's `link` command appends the same TLD to the
+	// alias name. Override with TENANCY_HERD_TLD.
+	TLD string
+
+	// Environments lists APP_ENV values where aliases run. Empty means only
+	// "local". Comma-separated override: TENANCY_HERD_ENVIRONMENTS.
+	Environments []string
+
+	// Runner overrides CLI execution. Nil uses the real Herd binary.
+	// Intended for tests.
+	Runner herd.Runner
 }
 
 // DatabaseConfig configures tenant database URLs and pools.
@@ -115,6 +151,11 @@ func defaultConfig() Config {
 		MigrateConcurrency: 4,
 		AutoProvision:      true,
 		AutoTeardown:       true,
+		Herd: HerdConfig{
+			Enabled: true,
+			Binary:  "herd",
+			TLD:     "test",
+		},
 		Database: DatabaseConfig{
 			NamePrefix:              "tenant",
 			MaxConnectionsPerTenant: 5,
@@ -154,6 +195,14 @@ func (c *Config) applyEnv(env *config.Env) {
 	}
 	if mode := env.String("TENANCY_DEFAULT_ROUTE_MODE", ""); mode != "" {
 		c.Identification.DefaultRouteMode = identification.RouteMode(mode)
+	}
+	c.Herd.Enabled = env.Bool("TENANCY_HERD_ALIASES", c.Herd.Enabled)
+	c.Herd.Binary = env.String("TENANCY_HERD_BINARY", c.Herd.Binary)
+	if tld := env.String("TENANCY_HERD_TLD", ""); tld != "" {
+		c.Herd.TLD = strings.TrimPrefix(strings.ToLower(tld), ".")
+	}
+	if envs := env.String("TENANCY_HERD_ENVIRONMENTS", ""); envs != "" {
+		c.Herd.Environments = splitCSV(envs)
 	}
 }
 

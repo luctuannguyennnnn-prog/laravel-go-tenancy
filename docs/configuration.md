@@ -1,12 +1,33 @@
 # Configuration
 
-Settings come from environment variables and `tenancy.New(func(cfg *Config) { ... })`. Code configurators run after env values.
+Decide isolation mode, identification, and local tooling first, then apply
+settings in two layers:
+
+1. **Environment** (`TENANCY_*` in `.env` / process env) for deploy-time knobs
+   you want ops to change without a rebuild.
+2. **Code** in `tenancy.New(func(cfg *tenancy.Config) { … })` for drivers,
+   migrations, pipelines, and anything that must be type-safe.
+
+`Register` loads defaults, applies env, then runs your code hooks. Code wins
+when both set the same field, so leave a field alone in code when you want the
+env value to stick.
+
+## Checklist
+
+| Goal | What to set |
+| --- | --- |
+| Multi-database (default) | `Config.Drivers` (same slice as `Options.Drivers`), optional `TENANCY_DATABASE_*` |
+| Single-database | `TENANCY_SINGLE_DATABASE=true` or `cfg.SingleDatabase = true` |
+| Central hostnames | `TENANCY_CENTRAL_DOMAINS` or `cfg.CentralDomains` (exact hosts only) |
+| How requests find tenants | Identification env keys below, or `cfg.Identification.*` |
+| Tenant schema / seed | `cfg.TenantMigrations`, `cfg.TenantSeed` |
+| Local Herd aliases | `TENANCY_HERD_*` or `cfg.Herd`; see [Herd](herd.md) |
 
 ## Environment
 
 | Variable | Purpose |
 | --- | --- |
-| `TENANCY_CENTRAL_DOMAINS` | Comma-separated central hostnames |
+| `TENANCY_CENTRAL_DOMAINS` | Comma-separated <abbr title="hostnames that belong to the shared application, never to a tenant">central</abbr> hostnames |
 | `TENANCY_DATABASE_TEMPLATE_URL` | Tenant URL template; use `{database}` |
 | `TENANCY_DATABASE_NAME_PREFIX` | Prefix for generated DB names (default `tenant`) |
 | `TENANCY_DATABASE_MAX_CONNECTIONS` | Pool size per tenant (default `5`) |
@@ -22,15 +43,22 @@ Settings come from environment variables and `tenancy.New(func(cfg *Config) { ..
 | `TENANCY_EARLY_IDENTIFICATION` | Register early identify on Web/API stacks |
 | `TENANCY_EARLY_STRATEGY` | Early/universal strategy (`domain`, `subdomain`, `domain_or_subdomain`, `path`, `request_data`, `origin`) |
 | `TENANCY_DEFAULT_ROUTE_MODE` | Unmarked route mode (`tenant`, `central`, `universal`) |
+| `TENANCY_HERD_ALIASES` | Automatic Laravel Herd domain rewrite/aliases (default `true`; effective when Herd is detected) |
+| `TENANCY_HERD_BINARY` | Herd CLI name or path (default `herd`) |
+| `TENANCY_HERD_TLD` | Local TLD appended to tenant hosts (default `test`) |
+| `TENANCY_HERD_ENVIRONMENTS` | Comma-separated `APP_ENV` values where Herd aliases run (default `local` only) |
 
 ## Important fields
 
-- `Drivers` — required for multi-database mode
-- `TenantMigrations` — migrations applied to each tenant database
-- `TenantSeed` — optional function for `tenants:seed`
-- `Bootstrappers` — override the default set
-- `CreatePipeline` / `DeletePipeline` — replace default provision/teardown jobs
-- `AutoProvision` / `AutoTeardown` — default `true`
-- `Identification.EarlyIdentification` — opt-in early ID (default `false`)
-- `Identification.EarlyStrategy` — how early/universal resolve (default `domain`)
-- `Identification.DefaultRouteMode` — unmarked routes (default `tenant`, fail closed)
+| Field | Notes |
+| --- | --- |
+| `Drivers` | Required for multi-database mode |
+| `TenantMigrations` | Migrations applied to each tenant database |
+| `TenantSeed` | Optional function for `tenants:seed` |
+| `Bootstrappers` | Override the default set; see [Bootstrappers](bootstrappers.md) |
+| `CreatePipeline` / `DeletePipeline` | Replace default provision/teardown jobs; see [Events and pipelines](events.md) |
+| `AutoProvision` / `AutoTeardown` | Default `true` |
+| `Identification.EarlyIdentification` | Opt-in early ID (default `false`) |
+| `Identification.EarlyStrategy` | How early/universal resolve (default `domain`) |
+| `Identification.DefaultRouteMode` | Unmarked routes (default `tenant`, <abbr title="deny the request when a tenant cannot be identified; never silently fall through to the central app">fail-closed</abbr>) |
+| `Herd` | Local Laravel Herd aliases; see [Herd](herd.md) |

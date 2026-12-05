@@ -4,6 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
+	"go.laravel.com/event"
+
+	"github.com/martinshaw/laravel-go-tenancy/events"
 )
 
 type tenantKey struct{}
@@ -68,11 +72,16 @@ func (p *Package) Initialize(ctx context.Context, tenant Tenant) (context.Contex
 		bootstrapped = append(bootstrapped, b)
 	}
 	ctx = context.WithValue(ctx, bootstrappedKey{}, bootstrapped)
+	_ = event.Dispatch(ctx, events.TenancyInitialized{Tenant: tenant})
 	return ctx, nil
 }
 
 // End leaves the tenant context, reverting bootstrappers in reverse order.
 func End(ctx context.Context) context.Context {
+	tenantID := ""
+	if t, ok := TenantFrom(ctx); ok {
+		tenantID = t.ID
+	}
 	if bs, ok := ctx.Value(bootstrappedKey{}).([]Bootstrapper); ok {
 		for i := len(bs) - 1; i >= 0; i-- {
 			ctx = bs[i].Revert(ctx)
@@ -80,6 +89,9 @@ func End(ctx context.Context) context.Context {
 	}
 	ctx = context.WithValue(ctx, tenantKey{}, Tenant{})
 	ctx = context.WithValue(ctx, bootstrappedKey{}, []Bootstrapper(nil))
+	if tenantID != "" {
+		_ = event.Dispatch(ctx, events.TenancyEnded{TenantID: tenantID})
+	}
 	return ctx
 }
 

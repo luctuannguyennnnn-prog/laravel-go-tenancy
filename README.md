@@ -1,6 +1,6 @@
 # laravel-go-tenancy
 
-Multi-tenancy for [Laravel for Go](https://laravel.com/go). Identify a tenant from the request, initialize a request-scoped tenant context, and keep tenant data isolated—by default with a dedicated database and pooled connections per tenant.
+Multi-tenancy for [Laravel for Go](https://laravel.com/go). Identify a tenant from the request, initialize a request-scoped tenant context, and keep tenant data isolated (by default with a dedicated database and pooled connections per tenant).
 
 **Module:** `github.com/martinshaw/laravel-go-tenancy`
 
@@ -24,7 +24,7 @@ import (
 Packages: []laravel.Package{
     tenancy.New(func(cfg *tenancy.Config) {
         cfg.Drivers = []db.Driver{postgres.Driver} // same as Options.Drivers
-        cfg.CentralDomains = []string{"localhost"}
+        cfg.CentralDomains = []string{"localhost", "example.com"}
         cfg.TenantMigrations = tenantMigrations.All
     }),
 },
@@ -42,11 +42,13 @@ laravel migrate
 
 ```go
 pkg := tenancy.From(ctx)
-domain := "acme.example.test"
+domain := "acme.example.com"
 tenant := models.Tenant{ID: "acme", Domain: &domain}
 if err := pkg.CreateTenant(ctx, &tenant); err != nil {
     return err
 }
+// On Laravel Herd (APP_ENV=local), *tenant.Domain will become "acme.example.com.test"
+// when Herd is available so local redirects use the real hostname. See docs/herd.md.
 ```
 
 2. Protect tenant routes with identification middleware:
@@ -75,7 +77,7 @@ Use `pkg.Universal()` on a single route when you want identify-or-continue witho
 
 ## Security and isolation
 
-- **Fail closed:** unknown hosts, paths, or headers are denied (404 by default).
+- **Fail-closed:** unknown hosts, paths, or headers are denied (404 by default).
 - **Multi-database (default):** each tenant gets its own DB; pooled `db.Open` connections are keyed by tenant id and closed on delete.
 - **Single-database (opt-in):** `tenancy.BelongsToTenant` refuses to query without a tenant in context.
 - **Cache / files / sessions / queues:** bootstrappers namespace keys and paths by tenant id; path helpers reject `..` escapes.
@@ -98,6 +100,7 @@ See [docs/](docs/) for the full guide:
 - [Events and pipelines](docs/events.md)
 - [Commands](docs/commands.md)
 - [Testing](docs/testing.md)
+- [Laravel Herd local aliases](docs/herd.md)
 
 ## Requirements
 
