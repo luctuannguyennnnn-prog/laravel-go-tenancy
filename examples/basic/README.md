@@ -1,17 +1,12 @@
 # Basic tenancy example
 
-Minimal Laravel for Go app demonstrating multi-database domain identification.
+Minimal multi-database domain-identification demo for Laravel Herd.
+
+Setup and usage: **[docs/examples.md](../../docs/examples.md)** (Basic section).
 
 ```bash
 cd examples/basic
 go mod tidy
-go run .
+herd link tenancy-basic
+# open http://tenancy-basic.test/
 ```
-
-Then open:
-
-- `http://localhost:3847/` — central
-- `http://acme.localhost:3847/app` — tenant acme
-- `http://beta.localhost:3847/app` — tenant beta
-
-SQLite files are written under `storage/`.

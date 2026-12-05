@@ -51,8 +51,8 @@ examples/basic/  # runnable demo (replace → ../..)
 export PATH=/usr/local/go/bin:$PATH   # if needed on Cloud VMs
 go test ./...
 go build ./...
-# example:
-cd examples/basic && go mod tidy && go run .
+# example (Herd): see docs/examples.md
+cd examples/basic && go mod tidy && herd link tenancy-basic
 ```
 
 ## Out of scope unless explicitly requested
