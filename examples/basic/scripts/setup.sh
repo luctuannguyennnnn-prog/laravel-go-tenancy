@@ -26,11 +26,19 @@ if ! driver="$(herd which 2>/dev/null)" || [[ -z "${driver// }" ]]; then
 fi
 echo "  driver: $driver"
 
+# Drop every long-lived go run (one per linked hostname) so the first hit is fresh.
+echo "→ stop Herd app servers for this example"
+stop_herd_app_servers "$root"
+
 cat <<EOF
 
 Setup complete. Open:
   central  http://${SITE_NAME}.test/
-  (tenant URLs appear after the first request seeds acme/beta)
+  acme     http://acme.${APEX}.test/
+  beta     http://beta.${APEX}.test/
+(first request migrates, seeds tenants, and creates Herd aliases)
 
 Tear down later with: ./scripts/teardown.sh
 EOF
+
+

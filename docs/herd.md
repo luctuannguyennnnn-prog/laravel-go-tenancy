@@ -49,6 +49,7 @@ Helpers:
 | API | Purpose |
 | --- | --- |
 | `pkg.LocalDomain(host)` | Preview / apply the rewrite without creating a row |
+| `pkg.EnsureHerdAlias(ctx, host)` | Rewrite (when active) and run `herd link`; returns the local hostname |
 | `pkg.HerdActive()` | Whether rewrite and CLI aliases are in effect right now |
 | `pkg.DeleteDomain(host)` | Accepts production or local form (`tenant.example.com` or `….test`) |
 
@@ -60,8 +61,17 @@ All of the following must be true:
 | --- | --- |
 | `Config.Herd.Enabled` | `true` (opt out with `TENANCY_HERD_ALIASES=false`) |
 | `APP_ENV` in allowed list | only `local` (override with `TENANCY_HERD_ENVIRONMENTS`) |
-| `herd` binary on `PATH` (or `TENANCY_HERD_BINARY`) | detected via `LookPath` |
+| `herd` binary resolvable | `PATH`, `TENANCY_HERD_BINARY`, or Herd’s default install dir (see below) |
 | App root is a Herd site | `herd which` in `App.BasePath` returns a driver |
+
+Herd’s app server often starts Go apps with a `PATH` that omits Herd’s own
+`bin` directory. This package therefore:
+
+1. Resolves the CLI from `PATH`, `TENANCY_HERD_BINARY`, or Herd’s default
+   install locations (`~/Library/Application Support/Herd/bin/herd` on macOS,
+   `%USERPROFILE%\.config\herd\bin\herd.exe` on Windows).
+2. Prepends that bin directory to `PATH` when invoking `herd`, so the bash
+   shim can find `php` and sibling tools.
 
 CLI failures (link/unlink) are <abbr title="reported without failing the surrounding create or delete operation">soft-failed</abbr>:
 domain rows are still created or deleted; the error goes through Laravel’s
@@ -72,7 +82,7 @@ domain rows are still created or deleted; the error goes through Laravel’s
 | Variable / field | Purpose | Default |
 | --- | --- | --- |
 | `TENANCY_HERD_ALIASES` / `Herd.Enabled` | Master switch | `true` |
-| `TENANCY_HERD_BINARY` / `Herd.Binary` | CLI name or path | `herd` |
+| `TENANCY_HERD_BINARY` / `Herd.Binary` | CLI name or absolute path | `herd` (also checks Herd’s default install dir) |
 | `TENANCY_HERD_TLD` / `Herd.TLD` | Suffix appended to hosts | `test` |
 | `TENANCY_HERD_ENVIRONMENTS` / `Herd.Environments` | Allowed `APP_ENV` values (comma-separated) | `local` only |
 

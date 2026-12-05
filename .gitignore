@@ -1,7 +1,7 @@
 *.sqlite
 *.sqlite-*
 storage/
-examples/basic/storage/
+examples/*/storage/
 .DS_Store
 /*.exe
 /*.test

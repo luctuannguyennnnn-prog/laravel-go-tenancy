@@ -85,8 +85,9 @@ Use `pkg.Universal()` on a single route when you want identify-or-continue witho
 
 ## Examples
 
-Runnable Herd demos live under `examples/`. Setup and usage:
-**[docs/examples.md](docs/examples.md)**.
+Runnable Herd demos live under `examples/` (domain, path, subdomain,
+domain-or-subdomain, request-data, origin). Each module has tests; CI runs
+them. Setup and usage: **[docs/examples.md](docs/examples.md)**.
 
 ## Documentation
 

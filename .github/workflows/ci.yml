@@ -21,7 +21,7 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: |
             go.sum
-            examples/basic/go.sum
+            examples/*/go.sum
 
       - name: Build
         run: go build ./...
@@ -29,8 +29,16 @@ jobs:
       - name: Test
         run: go test ./...
 
-      - name: Example module
-        working-directory: examples/basic
+      - name: Example modules
         run: |
-          go mod tidy
-          go build -o /dev/null .
+          set -euo pipefail
+          for dir in examples/*/; do
+            echo "::group::${dir}"
+            (
+              cd "$dir"
+              go mod tidy
+              go test ./...
+              go build -o /dev/null .
+            )
+            echo "::endgroup::"
+          done

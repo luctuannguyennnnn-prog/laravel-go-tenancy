@@ -14,3 +14,4 @@ alwaysApply: true
 - Do not mention or brand competing PHP tenancy libraries in README/docs.
 - Prefer extending existing patterns in `tenancy.go`, `identification/`, `bootstrappers/`, `database/`.
 - After Go edits: `go test ./...`. Isolation changes require `security_test.go` updates.
+- Example identification demos: `examples/*/` — run their tests when changing examples or CI.

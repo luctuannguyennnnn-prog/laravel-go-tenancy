@@ -8,7 +8,10 @@ without changing the published module path.
 These examples target [Laravel Herd](https://herd.laravel.com): Herd builds and
 starts the app on demand when you open the `.test` site. See also
 [Laravel Herd local aliases](herd.md) for how tenant hostnames become site
-aliases.
+aliases, and [Identification](identification.md) for middleware choices.
+
+CI runs `go test ./...` and `go build` in **every** `examples/*/` module (see
+`.github/workflows/ci.yml`).
 
 ## Prerequisites
 
@@ -17,75 +20,94 @@ aliases.
 - Go 1.27+ on your `PATH` (Herd can install this)
 - This repository cloned locally
 
-## Basic (`examples/basic`)
+## Catalogue
 
-Minimal **multi-database** app with **domain** identification and automatic
-Herd aliases for tenant hosts.
+| Example | Identification | Herd site (central) |
+| --- | --- | --- |
+| [`basic`](../examples/basic) | `ByDomain` | `laravel-go-tenancy-example-basic.com.test` |
+| [`path`](../examples/path) | `ByPath` (`/{tenant}/`) | `laravel-go-tenancy-example-path.com.test` |
+| [`subdomain`](../examples/subdomain) | `BySubdomain` | `laravel-go-tenancy-example-subdomain.com.test` |
+| [`domain-or-subdomain`](../examples/domain-or-subdomain) | `ByDomainOrSubdomain` | `laravel-go-tenancy-example-domain-or-subdomain.com.test` |
+| [`request-data`](../examples/request-data) | `ByRequestData` | `laravel-go-tenancy-example-request-data.com.test` |
+| [`origin`](../examples/origin) | `ByOriginHeader` | `laravel-go-tenancy-example-origin.com.test` |
 
-Site name and tenant aliases are defined in
-`examples/basic/scripts/site.sh` (keep in sync with `main.go` / `.env`).
+Each module has `./scripts/setup.sh`, `reset-data.sh`, `teardown.sh`, a
+`README.md`, and `go test ./...` coverage for its routes.
 
-### Setup
+## Shared workflow
 
 ```bash
-cd examples/basic
+cd examples/<name>
 ./scripts/setup.sh
+# open the central .test URL (and tenant URLs from that example’s README)
+go test ./...
+./scripts/reset-data.sh   # wipe SQLite; stop Herd app servers; reseed on next hit
+./scripts/teardown.sh     # unlink Herd sites + aliases, remove storage/
 ```
 
-The script runs `go mod tidy`, `herd link tenancy-basic` (site at
-`http://tenancy-basic.test`), and checks `herd which` for a Go driver.
+`setup.sh` runs `go mod tidy`, `herd link` for the example apex, checks
+`herd which`, and stops stale Herd Go processes. Prefer letting Herd start the
+app via the `.test` URL so `SERVER_PORT` comes from Herd’s proxy.
 
-### Use
+Site names and tenant aliases are defined in each example’s
+`scripts/site.sh` (keep in sync with `app.go` / `.env`).
 
-Open the central site (Herd runs `go run .` on first request):
+### Herd process note
 
-- Central: [http://tenancy-basic.test/](http://tenancy-basic.test/)
+Herd starts a separate `go run .` per linked hostname (central + each tenant
+alias). After code or data changes, use `./scripts/reset-data.sh` (or
+`teardown.sh`) so every alias picks up a fresh process.
 
-On startup the example migrates SQLite under `storage/`, seeds tenants `acme`
-and `beta` with domains `acme.example.com` / `beta.example.com`, and — when
-Herd aliases are active — rewrites them to `.test` and runs `herd link` for
-each:
+## Basic (`examples/basic`) — domain
 
-- Tenant acme: [http://acme.example.com.test/app](http://acme.example.com.test/app)
-- Tenant beta: [http://beta.example.com.test/app](http://beta.example.com.test/app)
+Multi-database app with **full hostname** identification and automatic Herd
+aliases for tenant hosts.
 
-You should see `tenant acme — hello from acme` (and the same for beta).
+- Central: http://laravel-go-tenancy-example-basic.com.test/
+- Acme: http://acme.laravel-go-tenancy-example-basic.com.test/
+- Beta: http://beta.laravel-go-tenancy-example-basic.com.test/
 
-List aliases:
+Seeds domains `acme.` / `beta.` + apex; when Herd aliases are active they are
+rewritten to `.test` and linked.
+
+## Path (`examples/path`)
+
+**Path parameter** identification (`pkg.ByPath()` with `Prefix("{tenant}")`).
+One Herd site; tenants differ by path only.
+
+- Central: http://laravel-go-tenancy-example-path.com.test/
+- Acme: http://laravel-go-tenancy-example-path.com.test/acme/
+- Beta: http://laravel-go-tenancy-example-path.com.test/beta/
+
+## Subdomain (`examples/subdomain`)
+
+**Subdomain of the central apex** (`pkg.BySubdomain()`). Tenant `domains`
+column stores the subdomain label (`acme`); Herd aliases are `acme.{apex}`.
+
+- Central: http://laravel-go-tenancy-example-subdomain.com.test/
+- Acme: http://acme.laravel-go-tenancy-example-subdomain.com.test/
+
+## Domain or subdomain (`examples/domain-or-subdomain`)
+
+`pkg.ByDomainOrSubdomain()` — subdomain of the apex when applicable, otherwise
+full host. Demo seeds `acme` as a subdomain tenant and `beta.custom.test` as a
+full-domain tenant.
+
+## Request data (`examples/request-data`)
+
+`pkg.ByRequestData()` — header `X-Tenant`, then query `tenant`, then cookie
+`tenant` (same host for all tenants).
 
 ```bash
-herd links
+curl -H 'X-Tenant: acme' http://laravel-go-tenancy-example-request-data.com.test/me
 ```
 
-### Reset data
+## Origin (`examples/origin`)
 
-Wipe local SQLite so the next start migrates and seeds again (Herd links stay):
+`pkg.ByOriginHeader()` — tenant from the host of the `Origin` header (CORS-style
+clients).
 
 ```bash
-cd examples/basic
-./scripts/reset-data.sh
+curl -H 'Origin: https://acme.laravel-go-tenancy-example-origin.com.test' \
+  http://laravel-go-tenancy-example-origin.com.test/cors
 ```
-
-### Tear down
-
-Remove the Herd site, tenant aliases, and local database files:
-
-```bash
-cd examples/basic
-./scripts/teardown.sh
-```
-
-Confirm with `herd links` — `tenancy-basic`, `acme.example.com`, and
-`beta.example.com` should no longer point at this directory.
-
-### Without opening the browser first
-
-You can still start the process yourself after setup:
-
-```bash
-cd examples/basic
-go run .
-```
-
-Prefer letting Herd start it via the `.test` URL so `SERVER_PORT` comes from
-Herd’s proxy.

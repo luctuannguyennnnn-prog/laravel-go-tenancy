@@ -41,7 +41,7 @@ identification/  # middleware + resolvers
 database/        # Pool, managers, BelongsToTenant
 models/ migrations/ jobs/ pipeline/ events/
 docs/            # user-facing docs
-examples/basic/  # runnable demo (replace → ../..)
+examples/*/      # Herd demos per identification method (replace → ../..)
 *_test.go        # laraveltest; domain hosts use http://tenant.test/...
 ```
 
@@ -51,6 +51,8 @@ examples/basic/  # runnable demo (replace → ../..)
 export PATH=/usr/local/go/bin:$PATH   # if needed on Cloud VMs
 go test ./...
 go build ./...
+# every example module (also run in CI):
+for d in examples/*/; do (cd "$d" && go test ./... && go build -o /dev/null .); done
 # example (Herd): see docs/examples.md
 cd examples/basic && ./scripts/setup.sh
 ```
