@@ -1,11 +1,12 @@
 # Laravel Herd local domain aliases
 
-Local multi-tenant apps usually need each tenant hostname to resolve on the
-developer machine. In production that is wildcard DNS; with
-[Laravel Herd](https://herd.laravel.com) the equivalent is a **site alias**
-(`herd link`) pointed at the same application directory.
+When your Laravel for Go app runs under [Laravel Herd](https://herd.laravel.com)
+with `APP_ENV=local`, this package can turn each new tenant hostname into a
+Herd site alias automatically so `http://tenant.example.com.test` hits the same
+application as your central site.
 
-This package can do that automatically when it detects Herd.
+The feature is configurable and defaults to **on when Herd is detected**. If
+Herd is not available, domains are stored exactly as provided.
 
 ## What it does
 
@@ -20,7 +21,7 @@ When **Herd aliases are active** (see [When it runs](#when-it-runs)):
 3. **Unlink** on domain or tenant delete:
    - `herd unlink tenant.example.com`
 
-`CreateTenant` mutates `tenant.Domain` in place to the rewritten host before
+`CreateTenant` updates `tenant.Domain` in place to the rewritten host before
 insert, so redirects that use `*tenant.Domain` already target the real local
 URL. `CreateDomain` returns the stored hostname for the same reason:
 
@@ -48,7 +49,7 @@ Helpers:
 | API | Purpose |
 | --- | --- |
 | `pkg.LocalDomain(host)` | Preview / apply the rewrite without creating a row |
-| `pkg.HerdActive()` | Whether rewrite + CLI aliases are in effect right now |
+| `pkg.HerdActive()` | Whether rewrite and CLI aliases are in effect right now |
 | `pkg.DeleteDomain(host)` | Accepts production or local form (`tenant.example.com` or `….test`) |
 
 ## When it runs
@@ -62,12 +63,9 @@ All of the following must be true:
 | `herd` binary on `PATH` (or `TENANCY_HERD_BINARY`) | detected via `LookPath` |
 | App root is a Herd site | `herd which` in `App.BasePath` returns a driver |
 
-If Herd is not detected, domains are stored exactly as provided — no rewrite,
-no CLI calls. Enabling the feature therefore **defaults to on when Herd is
-present**, and is a no-op elsewhere.
-
-CLI failures (link/unlink) are **soft**: domain rows are still created or
-deleted; the error is reported through Laravel’s `Report` hook (or logged).
+CLI failures (link/unlink) are <abbr title="reported without failing the surrounding create or delete operation">soft-failed</abbr>:
+domain rows are still created or deleted; the error goes through Laravel’s
+`Report` hook (or a log fallback).
 
 ## Configuration
 
@@ -101,8 +99,9 @@ Documented Herd behaviour this feature relies on:
 - Many Herd commands support `--json`; this package only needs `which`,
   `link`, and `unlink`.
 
-Central domains (`CentralDomains` / `TENANCY_CENTRAL_DOMAINS`) are never
-assigned to tenants; the check runs on the **rewritten** local hostname.
+<abbr title="hostnames that belong to the shared application, never to a tenant">Central domains</abbr>
+(`CentralDomains` / `TENANCY_CENTRAL_DOMAINS`) cannot be assigned to tenants;
+the check runs on the **rewritten** local hostname.
 
 ## Single-domain vs multi-domain
 
@@ -111,11 +110,6 @@ assigned to tenants; the check runs on the **rewritten** local hostname.
 - **Multi-domain**: call `CreateDomain`; use the returned string for redirects.
   `DeleteTenant` removes domain rows and unlinks every Herd alias for that
   tenant.
-
-## Production
-
-Keep `APP_ENV=production` (or anything other than the allowed Herd
-environments). No rewrite occurs; store real public hostnames as usual.
 
 ## Manual verification on a Herd machine
 

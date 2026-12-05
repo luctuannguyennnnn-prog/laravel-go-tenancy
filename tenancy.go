@@ -321,7 +321,7 @@ func (p *Package) EnsureTenant() identification.EnsureInitialized {
 // CreateTenant creates a tenant row and runs the create pipeline when enabled.
 // When tenant.Domain is set, it may be rewritten onto the Herd TLD in local
 // Herd setups (tenant.example.com → tenant.example.com.test) so redirects that
-// use tenant.Domain hit the real local hostname — see docs/herd.md.
+// use tenant.Domain hit the real local hostname. See docs/herd.md.
 func (p *Package) CreateTenant(ctx context.Context, tenant *models.Tenant) error {
 	if tenant.ID == "" {
 		return fmt.Errorf("tenancy: tenant id is required")
@@ -344,15 +344,18 @@ func (p *Package) CreateTenant(ctx context.Context, tenant *models.Tenant) error
 		p.ensureHerdAlias(ctx, *tenant.Domain)
 	}
 	if p.cfg.AutoProvision && !p.cfg.SingleDatabase {
-		return p.Provision(central, *tenant)
+		if err := p.Provision(central, *tenant); err != nil {
+			return err
+		}
 	}
+	_ = event.Dispatch(ctx, events.TenantCreated{Tenant: *tenant})
 	return nil
 }
 
 // CreateDomain attaches a domain to a tenant (multi-domain mode).
 // When Herd aliases are active, host is rewritten onto the Herd TLD before
 // insert (tenant.example.com → tenant.example.com.test) and a site alias is
-// linked. The returned string is the stored hostname — use it for redirects.
+// linked. The returned string is the stored hostname; use it for redirects.
 func (p *Package) CreateDomain(ctx context.Context, tenantID, host string) (string, error) {
 	host = identification.NormalizeHost(host)
 	if host == "" {
@@ -462,6 +465,7 @@ func (p *Package) DeleteTenant(ctx context.Context, tenant models.Tenant) error 
 	for _, host := range hosts {
 		p.removeHerdAlias(ctx, host)
 	}
+	_ = event.Dispatch(ctx, events.TenantDeleted{Tenant: tenant})
 	return nil
 }
 

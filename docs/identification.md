@@ -1,6 +1,10 @@
 # Identification
 
-Middleware resolves a tenant, then calls `Initialize`.
+Pick how each HTTP request maps to a tenant before any tenant-scoped query runs.
+Start with domain or subdomain for browser apps; reserve header/query/cookie
+identification for trusted API clients. Pair domain-style middleware with
+`PreventCentral` so <abbr title="hostnames that belong to the shared application, never to a tenant">central</abbr>
+hosts cannot enter tenant route groups by accident.
 
 | Helper | Source |
 | --- | --- |
@@ -18,29 +22,30 @@ Middleware resolves a tenant, then calls `Initialize`.
 | `pkg.UniversalRoute()` | Mark route as universal (early ID) |
 | `pkg.EnsureTenant()` | Deny if tenancy was not initialized |
 
-Always pair domain-style middleware with `PreventCentral` on tenant-only route groups.
-
 ```go
 route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing.Router) {
     // tenant routes
 })
 ```
 
-Resolvers can cache successful lookups when `TENANCY_RESOLVER_CACHE=true`. Invalidate with `identification.InvalidateTenant` after updates.
+Resolvers can cache successful lookups when `TENANCY_RESOLVER_CACHE=true`.
+Invalidate with `identification.InvalidateTenant` after updates.
 
 ## Early identification
 
-Opt in so tenancy initializes on the Web and API stacks **after** the router matches a route (path parameters are available):
+Opt in so tenancy initializes on the Web and API stacks **after** the router
+matches a route (path parameters are available):
 
 ```go
 tenancy.New(func(cfg *tenancy.Config) {
     cfg.Identification.EarlyIdentification = true
     cfg.Identification.EarlyStrategy = identification.StrategyDomain // or path, subdomain, …
-    cfg.Identification.DefaultRouteMode = identification.ModeTenant  // fail closed
+    cfg.Identification.DefaultRouteMode = identification.ModeTenant  // fail-closed
 })
 ```
 
-Or set `TENANCY_EARLY_IDENTIFICATION=true`, `TENANCY_EARLY_STRATEGY`, and `TENANCY_DEFAULT_ROUTE_MODE`.
+Or set `TENANCY_EARLY_IDENTIFICATION=true`, `TENANCY_EARLY_STRATEGY`, and
+`TENANCY_DEFAULT_ROUTE_MODE`.
 
 Mark routes that should not follow the default mode:
 
@@ -51,13 +56,16 @@ route.Middleware(pkg.TenantRoute()).Get("/app", tenantApp)
 // unmarked routes use DefaultRouteMode (default: tenant)
 ```
 
-With early identification enabled, prefer mode markers over stacking `ByDomain` / `ByPath` on the same routes (re-init would fail).
+With early identification enabled, prefer mode markers over stacking
+`ByDomain` / `ByPath` on the same routes (re-init would fail).
 
 ## Universal routes
 
 Two options:
 
 1. **Per route** without early ID: `route.Middleware(pkg.Universal()).Get(...)`.
-2. **Early ID**: set `DefaultRouteMode` to `universal`, or mark routes with `pkg.UniversalRoute()`.
+2. **Early ID**: set `DefaultRouteMode` to `universal`, or mark routes with
+   `pkg.UniversalRoute()`.
 
-Unknown hosts continue in the central context instead of returning 404. Tenant-only sections can still use `pkg.TenantRoute()` or `pkg.EnsureTenant()`.
+Unknown hosts continue in the central context instead of returning 404.
+Tenant-only sections can still use `pkg.TenantRoute()` or `pkg.EnsureTenant()`.
