@@ -1,0 +1,19 @@
+{
+  "name": "laravel-go-tenancy-pages",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prebuild": "node scripts/sync-docs.mjs",
+    "predev": "node scripts/sync-docs.mjs",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.4.1",
+    "astro": "^5.10.1",
+    "github-slugger": "^2.0.0",
+    "marked": "^15.0.12",
+    "marked-gfm-heading-id": "^4.1.1"
+  }
+}

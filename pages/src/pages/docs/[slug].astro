@@ -1,0 +1,22 @@
+---
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { getDoc, listDocs } from "../../lib/docs";
+
+export function getStaticPaths() {
+  return listDocs().map((doc) => ({ params: { slug: doc.slug } }));
+}
+
+const slug = Astro.params.slug!;
+const doc = getDoc(slug);
+if (!doc) {
+  throw new Error(`Unknown doc slug: ${slug}`);
+}
+---
+<DocsLayout
+  title={doc.meta.title}
+  description={`${doc.meta.title} — laravel-go-tenancy documentation`}
+  currentSlug={slug}
+  headings={doc.headings}
+>
+  <div class="doc-body" set:html={doc.html} />
+</DocsLayout>

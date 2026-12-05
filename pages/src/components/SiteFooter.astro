@@ -1,0 +1,20 @@
+---
+const base = import.meta.env.BASE_URL;
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <div class="container">
+    <p>
+      <strong>laravel-go-tenancy</strong> — multi-tenancy for
+      <a href="https://laravel.com/go">Laravel for Go</a>.
+    </p>
+    <p>
+      <a href={`${base}docs/introduction/`}>Documentation</a>
+      ·
+      <a href="https://github.com/martinshaw/laravel-go-tenancy">Source</a>
+      ·
+      <a href="https://pkg.go.dev/github.com/martinshaw/laravel-go-tenancy">pkg.go.dev</a>
+    </p>
+    <p>© {year} · Docs sourced from the package <code>docs/</code> tree.</p>
+  </div>
+</footer>

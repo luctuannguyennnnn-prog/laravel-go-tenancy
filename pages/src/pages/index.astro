@@ -1,0 +1,276 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const base = import.meta.env.BASE_URL;
+---
+<BaseLayout title="laravel-go-tenancy">
+  <main id="main">
+    <section class="hero">
+      <div class="container hero__grid">
+        <div class="hero__copy">
+          <p class="eyebrow hero__eyebrow">Laravel for Go · multi-tenancy</p>
+          <h1 class="hero__brand">laravel-go-<em>tenancy</em></h1>
+          <p class="hero__lead">
+            Identify a tenant from the request, keep state on
+            <code>context.Context</code>, and isolate data by default with a
+            dedicated database per tenant.
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn-primary" href={`${base}docs/getting-started/`}>Read the docs</a>
+            <a class="btn btn-ghost" href="https://github.com/martinshaw/laravel-go-tenancy">View on GitHub</a>
+          </div>
+        </div>
+        <aside class="hero__panel" aria-label="Install">
+          <p class="eyebrow">Install</p>
+          <pre class="install"><code>go get github.com/martinshaw/laravel-go-tenancy@latest</code></pre>
+          <p class="hero__panel-note">
+            Module path stays stable. Fail closed by default. Herd-friendly local aliases when you want them.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <h2 class="section__title">Built for concurrent Go servers</h2>
+        <p class="section__lead">
+          No process-global “current tenant.” Request and job state lives on context;
+          the package service holds pools and configuration.
+        </p>
+        <div class="cards">
+          <article class="card">
+            <h3>Identify</h3>
+            <p>Domain, subdomain, path, header/query/cookie, or Origin — with fail-closed defaults.</p>
+          </article>
+          <article class="card">
+            <h3>Initialize</h3>
+            <p>Bootstrappers swap database, cache, filesystem, queue, and session into the tenant scope.</p>
+          </article>
+          <article class="card">
+            <h3>Isolate</h3>
+            <p>Multi-database by default with pooled connections; single-database opt-in with hard scoping.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="container split">
+        <div>
+          <h2 class="section__title">Docs from the source tree</h2>
+          <p class="section__lead">
+            This site is generated from the package <code>docs/</code> markdown on every release.
+            What you read here is what ships in the repository.
+          </p>
+          <a class="btn btn-primary" href={`${base}docs/introduction/`}>Start with the introduction</a>
+        </div>
+        <ul class="link-list">
+          <li><a href={`${base}docs/getting-started/`}>Getting started</a></li>
+          <li><a href={`${base}docs/identification/`}>Identification</a></li>
+          <li><a href={`${base}docs/security/`}>Security</a></li>
+          <li><a href={`${base}docs/herd/`}>Laravel Herd aliases</a></li>
+          <li><a href={`${base}docs/examples/`}>Example apps</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .hero {
+    padding: clamp(3rem, 8vw, 5.5rem) 0 3rem;
+  }
+
+  .hero__grid {
+    display: grid;
+    gap: 2rem;
+    align-items: end;
+  }
+
+  @media (min-width: 900px) {
+    .hero__grid {
+      grid-template-columns: 1.35fr 0.9fr;
+      gap: 2.5rem;
+    }
+  }
+
+  .hero__eyebrow {
+    animation: rise 700ms ease both;
+  }
+
+  .hero__brand {
+    margin: 0.55rem 0 1rem;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(2.6rem, 8vw, 4.6rem);
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    animation: rise 800ms 60ms ease both;
+  }
+
+  .hero__brand em {
+    font-style: normal;
+    color: var(--accent);
+  }
+
+  .hero__lead {
+    max-width: 36rem;
+    margin: 0 0 1.5rem;
+    color: var(--muted);
+    font-size: 1.15rem;
+    animation: rise 850ms 100ms ease both;
+  }
+
+  .hero__lead code {
+    font-size: 0.9em;
+    color: var(--accent-strong);
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    animation: rise 900ms 140ms ease both;
+  }
+
+  .hero__panel {
+    padding: 1.25rem 1.3rem 1.35rem;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) + 0.15rem);
+    background: linear-gradient(160deg, rgba(28, 38, 34, 0.95), rgba(15, 20, 18, 0.9));
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+    animation: rise 900ms 180ms ease both;
+  }
+
+  .install {
+    margin: 0.7rem 0 0.85rem;
+    padding: 0.9rem 1rem;
+    overflow-x: auto;
+    border-radius: var(--radius);
+    background: #090c0b;
+    border: 1px solid var(--line);
+    font-size: 0.84rem;
+    color: #dce8e0;
+  }
+
+  .hero__panel-note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .section {
+    padding: 3rem 0;
+  }
+
+  .section--tight {
+    padding-top: 1rem;
+  }
+
+  .section__title {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 3vw, 2.1rem);
+    letter-spacing: -0.03em;
+  }
+
+  .section__lead {
+    margin: 0 0 1.5rem;
+    max-width: 40rem;
+    color: var(--muted);
+  }
+
+  .cards {
+    display: grid;
+    gap: 1rem;
+  }
+
+  @media (min-width: 800px) {
+    .cards {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .card {
+    padding: 1.2rem 1.25rem 1.35rem;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) + 0.1rem);
+    background: rgba(23, 30, 27, 0.72);
+    transition: border-color 180ms ease, transform 180ms ease;
+  }
+
+  .card:hover {
+    border-color: rgba(212, 163, 92, 0.45);
+    transform: translateY(-2px);
+  }
+
+  .card h3 {
+    margin: 0 0 0.45rem;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+  }
+
+  .card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.98rem;
+  }
+
+  .split {
+    display: grid;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) + 0.15rem);
+    background: rgba(23, 30, 27, 0.55);
+  }
+
+  @media (min-width: 800px) {
+    .split {
+      grid-template-columns: 1.3fr 0.8fr;
+      align-items: center;
+      gap: 2rem;
+      padding: 2rem;
+    }
+  }
+
+  .link-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .link-list a {
+    font-family: var(--font-display);
+    font-weight: 650;
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .link-list a:hover {
+    color: var(--accent-strong);
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero__eyebrow,
+    .hero__brand,
+    .hero__lead,
+    .hero__actions,
+    .hero__panel {
+      animation: none;
+    }
+  }
+</style>

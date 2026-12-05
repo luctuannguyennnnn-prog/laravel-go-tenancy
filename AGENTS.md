@@ -41,6 +41,7 @@ identification/  # middleware + resolvers
 database/        # Pool, managers, BelongsToTenant
 models/ migrations/ jobs/ pipeline/ events/
 docs/            # user-facing docs
+pages/           # GitHub Pages marketing site (builds from docs/)
 examples/*/      # Herd demos per identification method (replace → ../..)
 *_test.go        # laraveltest; domain hosts use http://tenant.test/...
 ```

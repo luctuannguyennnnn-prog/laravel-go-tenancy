@@ -91,7 +91,9 @@ them. Setup and usage: **[docs/examples.md](docs/examples.md)**.
 
 ## Documentation
 
-See [docs/](docs/) for the full guide:
+Canonical guides live in [docs/](docs/). The [`pages/`](pages/) site publishes
+them to GitHub Pages on each release:
+https://martinshaw.github.io/laravel-go-tenancy/
 
 - [Introduction](docs/introduction.md)
 - [How it works](docs/how-it-works.md)
