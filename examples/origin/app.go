@@ -48,8 +48,10 @@ func notesMigration() db.Migration {
 }
 
 func registerRoutes(route *routing.Router, pkg *tenancy.Package) {
-	route.Domain(centralHost).Get("/", func(r *web.Request) *web.Response {
-		return web.Text("central — GET /cors with Origin: https://acme." + apex + ".test")
+	pkg.OnCentral(route, func(route *routing.Router) {
+		route.Get("/", func(r *web.Request) *web.Response {
+			return web.Text("central — GET /cors with Origin: https://acme." + apex + ".test")
+		})
 	})
 	route.Middleware(pkg.ByOriginHeader()).Group(func(route *routing.Router) {
 		route.Get("/cors", tenantHome)

@@ -1,6 +1,6 @@
 # Introduction
 
-`laravel-go-tenancy` adds multi-tenancy to Laravel for Go applications.
+`laravel-go-tenancy` adds multi-tenancy to Laravel Go applications.
 
 It supports:
 

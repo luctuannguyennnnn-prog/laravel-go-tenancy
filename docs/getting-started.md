@@ -44,10 +44,14 @@ On a [Laravel Herd](herd.md) site with `APP_ENV=local`, the package will rewrite
 the domain to `acme.example.com.test` and create a Herd alias when Herd is
 available, so redirects that use `*tenant.Domain` open the real local hostname.
 
-## 4. Add tenant routes
+## 4. Add central and tenant routes
 
 ```go
 pkg := tenancy.From(r) // or keep the package value from New
+
+pkg.OnCentral(route, func(route *routing.Router) {
+    route.Get("/", centralHome)
+})
 
 route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing.Router) {
     route.Get("/", func(r *web.Request) *web.Response {

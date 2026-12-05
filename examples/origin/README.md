@@ -1,4 +1,4 @@
-# Origin identification example
+# <img src="../../docs/assets/logo.svg" alt="" width="28" height="28" /> Origin identification example
 
 Identifies tenants from the **host of the `Origin` header** via
 `pkg.ByOriginHeader()` (CORS / SPA → API style).

@@ -1,4 +1,4 @@
-# subdomain identification example
+# <img src="../../docs/assets/logo.svg" alt="" width="28" height="28" /> subdomain identification example
 
 Identifies tenants from the subdomain of the central apex via `pkg.BySubdomain()`.
 

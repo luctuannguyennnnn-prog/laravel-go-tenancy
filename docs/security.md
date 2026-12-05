@@ -20,7 +20,7 @@
 ## Threat notes
 
 - **Host headers:** prefer deploying behind a trusted proxy configuration
-  provided by Laravel for Go / your platform. Domain middleware uses
+  provided by Laravel Go / your platform. Domain middleware uses
   `Request.Hostname()`.
 - **Header identification (`X-Tenant`):** only use on trusted API clients;
   prefer domain or path identification for browser apps.

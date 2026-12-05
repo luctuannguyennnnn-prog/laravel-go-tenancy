@@ -1,12 +1,12 @@
 ---
-description: Go and Laravel for Go package conventions
+description: Go and Laravel Go package conventions
 globs: "**/*.go"
 alwaysApply: false
 ---
 
 # Go package conventions
 
-## Laravel for Go package API
+## Laravel Go package API
 
 - Implement `Register(app *laravel.Registrar) error`; keep it idempotent.
 - Read settings from `app.Env()` then apply `New(func(*Config))` hooks.

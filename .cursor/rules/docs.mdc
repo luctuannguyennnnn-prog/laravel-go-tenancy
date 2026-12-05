@@ -1,12 +1,36 @@
 ---
-description: Documentation tone and sync rules
-globs: "docs/**/*.md,README.md,examples/**/*.md"
+description: Keep docs, READMEs, and GitHub Pages in sync with package behavior
+globs: "{*.go,docs/**/*.md,README.md,examples/**/README.md,pages/**,AGENTS.md,CHANGELOG.md}"
 alwaysApply: false
 ---
 
-# Docs
+# Docs · README · Pages sync
 
-- First-party voice for this module only. No competitor PHP tenancy branding.
-- Keep each doc one job; link rather than duplicate large sections.
-- When APIs change, update the matching page under `docs/` and the README quick start if needed.
+Canonical user guides live in **`docs/*.md`**. Root and example READMEs link into that tree. The GitHub Pages site under **`pages/`** renders the same markdown via `scripts/sync-docs.mjs` (plus marketing chrome in `pages/src`).
+
+## When adding, changing, or removing package features
+
+1. Update the matching guide(s) under `docs/` so behavior, APIs, and examples match the code.
+2. If the feature is linked or summarized from a README, update that README too:
+   - Root [`README.md`](README.md) (quick start + docs index)
+   - Relevant [`examples/*/README.md`](examples/) and [`docs/examples.md`](docs/examples.md)
+3. Do not leave READMEs pointing at removed docs or obsolete APIs.
+
+## GitHub Pages (`pages/`)
+
+- Doc pages are generated from `docs/`; after doc edits, a Pages build (`npm run build` / release workflow) picks them up via sync. Prefer changing `docs/`, not duplicating long guides inside `pages/src`.
+- When adding or removing a `docs/*.md` file: update `pages/src/lib/docs.ts` nav groups, the root README docs index, and any example README links.
+- When package behavior shown on the marketing home changes (snippets, claims, diagram), update `pages/src/pages/index.astro` (and related chrome) so it stays accurate.
+- Avoid inventing Pages-only docs that drift from `docs/`.
+
+## Brand mark
+
+- Canonical SVG: [`docs/assets/logo.svg`](docs/assets/logo.svg). Keep `pages/public/logo.svg`, `pages/public/favicon.svg`, and `pages/src/components/BrandMark.astro` visually in sync when the mark changes.
+- Root / example / pages README titles should include the mark image.
+
+## Style
+
+- First-party voice only; no competitor PHP tenancy branding.
+- One job per doc; link instead of duplicating large sections.
 - Prefer concrete Go snippets that match real exports (`tenancy.New`, `pkg.ByDomain`, `tenancy.Central`).
+- Prefer colon or semicolon over em dashes in Pages chrome and new docs prose.

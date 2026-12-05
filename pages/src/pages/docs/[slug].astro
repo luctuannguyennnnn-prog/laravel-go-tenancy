@@ -7,14 +7,14 @@ export function getStaticPaths() {
 }
 
 const slug = Astro.params.slug!;
-const doc = getDoc(slug);
+const doc = await getDoc(slug);
 if (!doc) {
   throw new Error(`Unknown doc slug: ${slug}`);
 }
 ---
 <DocsLayout
   title={doc.meta.title}
-  description={`${doc.meta.title} — laravel-go-tenancy documentation`}
+  description={`${doc.meta.title} · laravel-go-tenancy documentation`}
   currentSlug={slug}
   headings={doc.headings}
 >

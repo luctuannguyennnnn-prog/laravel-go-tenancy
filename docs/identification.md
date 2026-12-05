@@ -6,30 +6,42 @@ identification for trusted API clients. Pair domain-style middleware with
 `PreventCentral` so <abbr title="hostnames that belong to the shared application, never to a tenant">central</abbr>
 hosts cannot enter tenant route groups by accident.
 
-| Helper | Source |
+### Middleware
+
+| Middleware | Role |
 | --- | --- |
-| `pkg.ByDomain()` | Full hostname |
-| `pkg.BySubdomain()` | Subdomain of a central domain |
+| `pkg.ByDomain()` | Identify from full hostname |
+| `pkg.BySubdomain()` | Identify from subdomain of a central domain |
 | `pkg.ByDomainOrSubdomain()` | Subdomain if applicable, else full host |
-| `pkg.ByPath()` | `{tenant}` path parameter |
-| `pkg.ByRequestData()` | Header, then query, then cookie |
-| `pkg.ByOriginHeader()` | Host of the `Origin` header |
-| `pkg.PreventCentral()` | Blocks central hosts on tenant groups |
+| `pkg.ByPath()` | Identify from `{tenant}` path parameter |
+| `pkg.ByRequestData()` | Identify from header, then query, then cookie |
+| `pkg.ByOriginHeader()` | Identify from host of the `Origin` header |
+| `pkg.PreventCentral()` | Block central hosts on tenant groups |
 | `pkg.Universal()` | Identify when possible; continue centrally on miss |
-| `pkg.EarlyIdentify()` | Early ID middleware (prefer config flag below) |
+| `pkg.EarlyIdentify()` | Early ID (prefer config flag below) |
 | `pkg.CentralRoute()` | Mark route as central (early ID) |
 | `pkg.TenantRoute()` | Mark route as tenant-required (early ID) |
 | `pkg.UniversalRoute()` | Mark route as universal (early ID) |
 | `pkg.EnsureTenant()` | Deny if tenancy was not initialized |
 
+### Helpers
+
+| Helper | Role |
+| --- | --- |
+| `pkg.OnCentral(route, fn)` | Register `fn` on `Domain` for each `CentralDomains` host |
+
 ```go
+pkg.OnCentral(route, func(route *routing.Router) {
+    route.Get("/", centralHome) // one registration per CentralDomains host
+})
+
 route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing.Router) {
-    // tenant routes
+    // tenant routes (may share method+path with central via Domain scoping)
 })
 ```
 
-Runnable Herd demos for each helper live under `examples/` (see
-[Examples](examples.md)).
+Runnable Herd demos for the identification middleware live under `examples/`
+(see [Examples](examples.md)).
 
 Resolvers can cache successful lookups when `TENANCY_RESOLVER_CACHE=true`.
 Invalidate with `identification.InvalidateTenant` after updates.

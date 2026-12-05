@@ -53,8 +53,10 @@ func notesMigration() db.Migration {
 func registerRoutes(route *routing.Router, pkg *tenancy.Package) {
 	// Domain-scoped central `/` and any-host tenant `/` can both exist:
 	// the router prefers the matching Domain host, then falls through.
-	route.Domain(centralHost).Get("/", func(r *web.Request) *web.Response {
-		return web.Text("central app — open acme." + apex + ".test or beta." + apex + ".test")
+	pkg.OnCentral(route, func(route *routing.Router) {
+		route.Get("/", func(r *web.Request) *web.Response {
+			return web.Text("central app — open acme." + apex + ".test or beta." + apex + ".test")
+		})
 	})
 	route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing.Router) {
 		route.Get("/", tenantHome)

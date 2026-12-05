@@ -48,8 +48,10 @@ func notesMigration() db.Migration {
 }
 
 func registerRoutes(route *routing.Router, pkg *tenancy.Package) {
-	route.Domain(centralHost).Get("/", func(r *web.Request) *web.Response {
-		return web.Text("central — GET /me with X-Tenant, ?tenant=, or cookie tenant=acme|beta")
+	pkg.OnCentral(route, func(route *routing.Router) {
+		route.Get("/", func(r *web.Request) *web.Response {
+			return web.Text("central — GET /me with X-Tenant, ?tenant=, or cookie tenant=acme|beta")
+		})
 	})
 	route.Middleware(pkg.ByRequestData()).Group(func(route *routing.Router) {
 		route.Get("/me", tenantHome)

@@ -1,4 +1,4 @@
-# Request-data identification example
+# <img src="../../docs/assets/logo.svg" alt="" width="28" height="28" /> Request-data identification example
 
 Identifies tenants from **request data** via `pkg.ByRequestData()`, in this
 order:

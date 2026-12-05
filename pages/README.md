@@ -1,4 +1,4 @@
-# Package marketing site (GitHub Pages)
+# <img src="../docs/assets/logo.svg" alt="" width="28" height="28" /> Package marketing site (GitHub Pages)
 
 Static marketing + documentation site for
 [`laravel-go-tenancy`](https://github.com/martinshaw/laravel-go-tenancy).
@@ -43,6 +43,10 @@ Site URL (project pages):
 https://martinshaw.github.io/laravel-go-tenancy/
 
 ## Layout
+
+Styling and navigation follow [laravel.com/go](https://laravel.com/go): light
+sand marketing chrome with sticky section nav; dark docs shell with collapsible
+sidebar groups.
 
 | Path | Role |
 | --- | --- |

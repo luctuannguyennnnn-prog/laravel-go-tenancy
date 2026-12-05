@@ -182,3 +182,33 @@ func TestEnsureTenantAfterUniversal(t *testing.T) {
 	client.Get("http://acme.test/private").AssertOK().AssertSee("acme")
 	client.Get("http://missing.test/private").AssertNotFound()
 }
+
+// OnCentral registers the same routes under every CentralDomains host so
+// central and tenant can share method+path without a manual Domain loop.
+func TestOnCentralMultipleDomains(t *testing.T) {
+	dir := t.TempDir()
+	client, pkg := newTestApp(t, dir, appConfig{
+		configure: func(cfg *tenancy.Config) {
+			cfg.CentralDomains = []string{"example.com", "www.example.com"}
+		},
+		routes: func(route *routing.Router, pkg *tenancy.Package) {
+			pkg.OnCentral(route, func(route *routing.Router) {
+				route.Get("/", func(r *web.Request) *web.Response {
+					return web.Text("central:" + r.Hostname())
+				})
+			})
+			route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing.Router) {
+				route.Get("/", func(r *web.Request) *web.Response {
+					tenant, _ := tenancy.TenantFrom(r)
+					return web.Text("tenant:" + tenant.ID)
+				})
+			})
+		},
+	})
+	_ = createTenant(t, client, pkg, "acme", "acme.example.com")
+
+	client.Get("http://example.com/").AssertOK().AssertSee("central:example.com")
+	client.Get("http://www.example.com/").AssertOK().AssertSee("central:www.example.com")
+	client.Get("http://acme.example.com/").AssertOK().AssertSee("tenant:acme")
+	client.Get("http://other.example.com/").AssertNotFound()
+}
