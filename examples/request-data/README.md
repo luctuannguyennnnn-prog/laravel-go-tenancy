@@ -79,3 +79,8 @@ go test ./...
 ./scripts/reset-data.sh   # wipe SQLite; next central hit reseeds
 ./scripts/teardown.sh     # unlink Herd site, remove storage/
 ```
+
+Herd may keep a separate Go process per linked hostname. After wiping `storage/`,
+use `./scripts/reset-data.sh` or `./scripts/teardown.sh` so every upstream drops
+stale SQLite file handles (same path, new inode).
+

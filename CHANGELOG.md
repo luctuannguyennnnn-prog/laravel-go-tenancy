@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.2.0
+
+- Add `examples/saas-helpdesk`: practical multi-tenant support-desk demo
+  (central marketing/signup vs per-org ticket inbox, HTML UI, cross-org close
+  via `pkg.Run`, DB debug dialog, isolation tests).
+- Harden every example’s `stop_herd_app_servers` to kill Herd Go upstreams by
+  listen port and any process holding `storage/` FDs (avoids stale SQLite
+  inodes when aliases use go-build cache binaries).
+- Document the Herd multi-process / reset-data caveat in `docs/examples.md`,
+  root `AGENTS.md`, and example READMEs.
+
 ## v0.1.2
 
 - Add `pkg.OnCentral` to register central routes for every `CentralDomains`
