@@ -28,12 +28,14 @@ This creates `tenants` and `domains` (domains is unused when single-domain mode 
 ## 3. Create a tenant
 
 ```go
-domain := "acme.localhost"
+domain := "acme.example.com"
 tenant := models.Tenant{ID: "acme", Domain: &domain}
 err := tenancy.From(ctx).CreateTenant(ctx, &tenant)
 ```
 
 With multi-database mode, create automatically provisions a database and runs `TenantMigrations`.
+
+On a [Laravel Herd](herd.md) site with `APP_ENV=local`, the package may rewrite the domain to `acme.example.com.test` and create a Herd alias so the first browser redirect works without wildcard DNS.
 
 ## 4. Add tenant routes
 

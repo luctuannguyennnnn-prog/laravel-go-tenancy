@@ -19,9 +19,17 @@ tenant.SetDatabaseName("tenantacme")
 Multi-domain mode uses the `domains` table (`domain`, `tenant_id`). Create with:
 
 ```go
-err := pkg.CreateDomain(ctx, tenant.ID, "acme.example.test")
+stored, err := pkg.CreateDomain(ctx, tenant.ID, "tenant.example.com")
+// Use stored for redirects. With Laravel Herd active locally, stored may be
+// "tenant.example.com.test" — see docs/herd.md.
 ```
 
-Single-domain mode (`Identification.SingleDomainTenants = true`) stores the hostname on `tenants.domain` and skips the domains table for lookups.
+Delete with `pkg.DeleteDomain(ctx, host)` (accepts the production or local Herd form).
+
+Single-domain mode (`Identification.SingleDomainTenants = true`) stores the hostname on `tenants.domain` and skips the domains table for lookups. `CreateTenant` rewrites `tenant.Domain` in place when Herd aliases are active so redirects that read the struct see the real local hostname.
 
 Central domains listed in `CentralDomains` can never be assigned to tenants.
+
+## Local Herd aliases
+
+On a Laravel Herd site with `APP_ENV=local`, the package can append `.test` and run `herd link` / `herd unlink` automatically. Details: [Herd](herd.md).

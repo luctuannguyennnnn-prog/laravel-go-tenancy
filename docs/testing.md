@@ -37,6 +37,7 @@ Call `tenancy.End(ctx)` between manual `Initialize` calls when a test must retur
 | `identification_test.go` | Domain, subdomain, path, request data, Origin, multi-domain, EnsureTenant |
 | `early_test.go` | Early identification + universal / route modes |
 | `lifecycle_test.go` | Create/provision/delete, Run, pipelines, `From` |
+| `herd_test.go` | Herd domain rewrite, aliases, soft-fail, opt-out |
 | `single_database_test.go` | `BelongsToTenant` scoping |
 | `bootstrappers_test.go` | Cache, session, queue, filesystem, `Central` |
 | `commands_test.go` | `tenants:list|migrate|migrate-fresh|seed` |

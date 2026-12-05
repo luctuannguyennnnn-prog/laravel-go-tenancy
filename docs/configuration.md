@@ -22,6 +22,10 @@ Settings come from environment variables and `tenancy.New(func(cfg *Config) { ..
 | `TENANCY_EARLY_IDENTIFICATION` | Register early identify on Web/API stacks |
 | `TENANCY_EARLY_STRATEGY` | Early/universal strategy (`domain`, `subdomain`, `domain_or_subdomain`, `path`, `request_data`, `origin`) |
 | `TENANCY_DEFAULT_ROUTE_MODE` | Unmarked route mode (`tenant`, `central`, `universal`) |
+| `TENANCY_HERD_ALIASES` | Automatic Laravel Herd domain rewrite/aliases (default `true`; effective when Herd is detected) |
+| `TENANCY_HERD_BINARY` | Herd CLI name or path (default `herd`) |
+| `TENANCY_HERD_TLD` | Local TLD appended to tenant hosts (default `test`) |
+| `TENANCY_HERD_ENVIRONMENTS` | Comma-separated `APP_ENV` values where Herd aliases run (default `local` only) |
 
 ## Important fields
 
@@ -34,3 +38,4 @@ Settings come from environment variables and `tenancy.New(func(cfg *Config) { ..
 - `Identification.EarlyIdentification` — opt-in early ID (default `false`)
 - `Identification.EarlyStrategy` — how early/universal resolve (default `domain`)
 - `Identification.DefaultRouteMode` — unmarked routes (default `tenant`, fail closed)
+- `Herd` — local Laravel Herd aliases; see [Herd](herd.md)

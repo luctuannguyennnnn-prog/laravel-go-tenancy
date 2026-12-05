@@ -145,10 +145,10 @@ func TestIdentifyMultiDomainTable(t *testing.T) {
 	})
 
 	tenant := createTenant(t, client, pkg, "acme", "")
-	if err := pkg.CreateDomain(client.Context(), tenant.ID, "acme.test"); err != nil {
+	if _, err := pkg.CreateDomain(client.Context(), tenant.ID, "acme.test"); err != nil {
 		t.Fatal(err)
 	}
-	if err := pkg.CreateDomain(client.Context(), tenant.ID, "www.acme.test"); err != nil {
+	if _, err := pkg.CreateDomain(client.Context(), tenant.ID, "www.acme.test"); err != nil {
 		t.Fatal(err)
 	}
 

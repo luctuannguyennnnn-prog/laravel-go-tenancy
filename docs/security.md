@@ -16,6 +16,7 @@
 - **Header identification (`X-Tenant`):** only use on trusted API clients; prefer domain or path identification for browser apps.
 - **Resolver cache:** enable only when you also invalidate on tenant/domain updates (`identification.InvalidateTenant`).
 - **Connection budget:** `MaxConnectionsPerTenant × tenants × processes` must stay under the database server’s limit.
+- **Herd aliases:** local-only (`APP_ENV` allow-list + Herd detection). They rewrite hostnames onto `.test` for developer convenience and never run in production environments by default. See [Herd](herd.md).
 
 ## Testing isolation
 

@@ -3,14 +3,20 @@ package tenancy
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"strings"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/cache"
+	"go.laravel.com/config"
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/model"
 
 	"github.com/martinshaw/laravel-go-tenancy/bootstrappers"
 	"github.com/martinshaw/laravel-go-tenancy/database"
+	"github.com/martinshaw/laravel-go-tenancy/events"
+	"github.com/martinshaw/laravel-go-tenancy/herd"
 	"github.com/martinshaw/laravel-go-tenancy/identification"
 	"github.com/martinshaw/laravel-go-tenancy/jobs"
 	"github.com/martinshaw/laravel-go-tenancy/migrations"
@@ -25,6 +31,8 @@ type Package struct {
 	pool      *database.Pool
 	template  string
 	basePath  string
+	appEnv    config.Environment
+	herd      *herd.Syncer
 }
 
 // New returns the package. Each configure function changes settings after they
@@ -64,7 +72,17 @@ func (p *Package) Register(app *laravel.Registrar) error {
 		p.template = appCfg.Database.URL
 	}
 	p.basePath = appCfg.App.BasePath
+	p.appEnv = appCfg.App.Env
 	p.pool = database.NewPool(cfg.Drivers, cfg.Database.MaxConnectionsPerTenant, cfg.Database.IdleTimeout, p.basePath)
+	p.herd = &herd.Syncer{
+		Enabled:      cfg.Herd.Enabled,
+		Binary:       cfg.Herd.Binary,
+		TLD:          cfg.Herd.TLD,
+		Env:          p.appEnv,
+		Environments: cfg.Herd.Environments,
+		BasePath:     p.basePath,
+		Runner:       cfg.Herd.Runner,
+	}
 
 	if len(cfg.Bootstrappers) == 0 {
 		if cfg.SingleDatabase {
@@ -301,6 +319,9 @@ func (p *Package) EnsureTenant() identification.EnsureInitialized {
 }
 
 // CreateTenant creates a tenant row and runs the create pipeline when enabled.
+// When tenant.Domain is set, it may be rewritten onto the Herd TLD in local
+// Herd setups (tenant.example.com → tenant.example.com.test) so redirects that
+// use tenant.Domain hit the real local hostname — see docs/herd.md.
 func (p *Package) CreateTenant(ctx context.Context, tenant *models.Tenant) error {
 	if tenant.ID == "" {
 		return fmt.Errorf("tenancy: tenant id is required")
@@ -308,9 +329,19 @@ func (p *Package) CreateTenant(ctx context.Context, tenant *models.Tenant) error
 	if tenant.DatabaseName() == "" && !p.cfg.SingleDatabase {
 		tenant.SetDatabaseName(p.tenantName(*tenant))
 	}
+	if tenant.Domain != nil && *tenant.Domain != "" {
+		local := p.LocalDomain(*tenant.Domain)
+		if identification.IsCentral(local, p.cfg.CentralDomains) {
+			return fmt.Errorf("tenancy: domain %q is a central domain", local)
+		}
+		tenant.Domain = &local
+	}
 	central := Central(ctx)
 	if err := model.Create(central, tenant); err != nil {
 		return err
+	}
+	if tenant.Domain != nil && *tenant.Domain != "" {
+		p.ensureHerdAlias(ctx, *tenant.Domain)
 	}
 	if p.cfg.AutoProvision && !p.cfg.SingleDatabase {
 		return p.Provision(central, *tenant)
@@ -319,28 +350,173 @@ func (p *Package) CreateTenant(ctx context.Context, tenant *models.Tenant) error
 }
 
 // CreateDomain attaches a domain to a tenant (multi-domain mode).
-func (p *Package) CreateDomain(ctx context.Context, tenantID, host string) error {
+// When Herd aliases are active, host is rewritten onto the Herd TLD before
+// insert (tenant.example.com → tenant.example.com.test) and a site alias is
+// linked. The returned string is the stored hostname — use it for redirects.
+func (p *Package) CreateDomain(ctx context.Context, tenantID, host string) (string, error) {
+	host = identification.NormalizeHost(host)
+	if host == "" {
+		return "", fmt.Errorf("tenancy: invalid domain")
+	}
+	host = p.LocalDomain(host)
+	if identification.IsCentral(host, p.cfg.CentralDomains) {
+		return "", fmt.Errorf("tenancy: domain %q is a central domain", host)
+	}
+	d := models.Domain{Domain: host, TenantID: tenantID}
+	if err := model.Create(Central(ctx), &d); err != nil {
+		return "", err
+	}
+	_ = event.Dispatch(ctx, events.DomainCreated{Domain: d})
+	p.ensureHerdAlias(ctx, host)
+	return host, nil
+}
+
+// DeleteDomain removes a hostname from the domains table and, when applicable,
+// unlinks the matching Laravel Herd site alias. host may be the production
+// name or the local Herd form (tenant.example.com or tenant.example.com.test).
+func (p *Package) DeleteDomain(ctx context.Context, host string) error {
 	host = identification.NormalizeHost(host)
 	if host == "" {
 		return fmt.Errorf("tenancy: invalid domain")
 	}
-	if identification.IsCentral(host, p.cfg.CentralDomains) {
-		return fmt.Errorf("tenancy: domain %q is a central domain", host)
+	central := Central(ctx)
+	existing, err := p.findDomain(central, host)
+	if err != nil {
+		return err
 	}
-	d := models.Domain{Domain: host, TenantID: tenantID}
-	return model.Create(Central(ctx), &d)
+	if _, err := model.Query[models.Domain]().WhereEq("domain", existing.Domain).Delete(central); err != nil {
+		return err
+	}
+	_ = event.Dispatch(ctx, events.DomainDeleted{Domain: existing})
+	p.removeHerdAlias(ctx, existing.Domain)
+	return nil
 }
 
-// DeleteTenant runs teardown (if enabled) and deletes the tenant row.
+// LocalDomain returns the hostname to store and redirect to when Herd aliases
+// are active. Otherwise returns host unchanged.
+func (p *Package) LocalDomain(host string) string {
+	host = identification.NormalizeHost(host)
+	if p.herd == nil {
+		return host
+	}
+	return p.herd.LocalDomain(host)
+}
+
+// HerdActive reports whether Herd domain rewrite and aliases are in effect.
+func (p *Package) HerdActive() bool {
+	return p.herd != nil && p.herd.Active()
+}
+
+func (p *Package) findDomain(ctx context.Context, host string) (models.Domain, error) {
+	candidates := []string{host}
+	if local := p.LocalDomain(host); local != host {
+		candidates = append([]string{local}, candidates...)
+	}
+	// Also try stripping a trailing Herd TLD so deletes work with either form
+	// even when Herd is no longer active in this process.
+	if tld := p.cfg.Herd.TLD; tld != "" {
+		suffix := "." + strings.TrimPrefix(strings.ToLower(tld), ".")
+		if strings.HasSuffix(host, suffix) {
+			candidates = append(candidates, strings.TrimSuffix(host, suffix))
+		}
+	}
+	var last error
+	seen := map[string]struct{}{}
+	for _, candidate := range candidates {
+		if candidate == "" {
+			continue
+		}
+		if _, ok := seen[candidate]; ok {
+			continue
+		}
+		seen[candidate] = struct{}{}
+		d, err := model.Query[models.Domain]().WhereEq("domain", candidate).First(ctx)
+		if err == nil {
+			return d, nil
+		}
+		last = err
+	}
+	if last != nil {
+		return models.Domain{}, last
+	}
+	return models.Domain{}, fmt.Errorf("tenancy: domain %q not found", host)
+}
+
+// DeleteTenant runs teardown (if enabled), removes domain rows and Herd
+// aliases for the tenant, then deletes the tenant row.
 func (p *Package) DeleteTenant(ctx context.Context, tenant models.Tenant) error {
 	central := Central(ctx)
+	hosts := p.tenantHosts(central, tenant)
 	if p.cfg.AutoTeardown && !p.cfg.SingleDatabase {
 		if err := p.Teardown(central, tenant); err != nil {
 			return err
 		}
 	}
+	if _, err := model.Query[models.Domain]().WhereEq("tenant_id", tenant.ID).Delete(central); err != nil {
+		return err
+	}
 	_, err := model.Query[models.Tenant]().WhereEq("id", tenant.ID).Delete(central)
-	return err
+	if err != nil {
+		return err
+	}
+	for _, host := range hosts {
+		p.removeHerdAlias(ctx, host)
+	}
+	return nil
+}
+
+func (p *Package) tenantHosts(ctx context.Context, tenant models.Tenant) []string {
+	seen := map[string]struct{}{}
+	var hosts []string
+	add := func(host string) {
+		host = identification.NormalizeHost(host)
+		if host == "" {
+			return
+		}
+		if _, ok := seen[host]; ok {
+			return
+		}
+		seen[host] = struct{}{}
+		hosts = append(hosts, host)
+	}
+	if tenant.Domain != nil {
+		add(*tenant.Domain)
+	}
+	domains, err := model.Query[models.Domain]().WhereEq("tenant_id", tenant.ID).Get(ctx)
+	if err == nil {
+		for _, d := range domains {
+			add(d.Domain)
+		}
+	}
+	return hosts
+}
+
+func (p *Package) ensureHerdAlias(ctx context.Context, host string) {
+	if p.herd == nil {
+		return
+	}
+	if err := p.herd.Ensure(host); err != nil {
+		softFailHerd(ctx, err)
+	}
+}
+
+func (p *Package) removeHerdAlias(ctx context.Context, host string) {
+	if p.herd == nil {
+		return
+	}
+	if err := p.herd.Remove(host); err != nil {
+		softFailHerd(ctx, err)
+	}
+}
+
+func softFailHerd(ctx context.Context, err error) {
+	wrapped := fmt.Errorf("tenancy: herd alias: %w", err)
+	defer func() {
+		if recover() != nil {
+			slog.Default().WarnContext(ctx, "tenancy: herd alias failed", "error", err)
+		}
+	}()
+	laravel.Report(ctx, wrapped)
 }
 
 // Provision runs the create pipeline for an existing tenant.

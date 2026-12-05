@@ -42,11 +42,13 @@ laravel migrate
 
 ```go
 pkg := tenancy.From(ctx)
-domain := "acme.example.test"
+domain := "acme.example.com"
 tenant := models.Tenant{ID: "acme", Domain: &domain}
 if err := pkg.CreateTenant(ctx, &tenant); err != nil {
     return err
 }
+// On Laravel Herd (APP_ENV=local), *tenant.Domain may become "acme.example.com.test"
+// so local redirects work — see docs/herd.md.
 ```
 
 2. Protect tenant routes with identification middleware:
@@ -98,6 +100,7 @@ See [docs/](docs/) for the full guide:
 - [Events and pipelines](docs/events.md)
 - [Commands](docs/commands.md)
 - [Testing](docs/testing.md)
+- [Laravel Herd local aliases](docs/herd.md)
 
 ## Requirements
 

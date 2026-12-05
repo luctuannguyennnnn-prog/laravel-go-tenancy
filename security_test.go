@@ -8,6 +8,7 @@ import (
 
 	"github.com/martinshaw/laravel-go-tenancy"
 	"github.com/martinshaw/laravel-go-tenancy/bootstrappers"
+	"github.com/martinshaw/laravel-go-tenancy/models"
 )
 
 func TestTenantsCannotReadEachOthersData(t *testing.T) {
@@ -123,6 +124,24 @@ func TestFilesystemPrefixIsolation(t *testing.T) {
 		t.Fatal("expected path escape rejection")
 	}
 	_ = tenancy.End(ctx)
+}
+
+func TestHerdDoesNotRewriteOutsideAllowedEnv(t *testing.T) {
+	// Isolation: Herd domain rewrite must not alter stored hostnames when the
+	// current APP_ENV is outside Herd.Environments (laraveltest uses "testing").
+	dir := t.TempDir()
+	client, pkg := newApp(t, dir)
+	domain := "tenant.example.com"
+	tenant := models.Tenant{ID: "herd-iso", Domain: &domain}
+	if err := pkg.CreateTenant(client.Context(), &tenant); err != nil {
+		t.Fatal(err)
+	}
+	if tenant.Domain == nil || *tenant.Domain != "tenant.example.com" {
+		t.Fatalf("expected unchanged domain outside Herd env, got %v", tenant.Domain)
+	}
+	if pkg.HerdActive() {
+		t.Fatal("HerdActive must be false in default test env")
+	}
 }
 
 func TestDeleteTenantClosesPool(t *testing.T) {

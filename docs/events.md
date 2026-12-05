@@ -6,6 +6,8 @@ Event structs live in package `events`:
 - `TenantDeleted`
 - `TenancyInitialized`
 - `TenancyEnded`
+- `DomainCreated` — after a `domains` row is inserted (payload includes the stored hostname)
+- `DomainDeleted` — after a `domains` row is removed
 
 Lifecycle work uses an ordered **pipeline** (`pipeline.Run`) rather than relying solely on model events, so create/migrate/delete stay explicit and testable.
 

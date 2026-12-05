@@ -56,10 +56,10 @@ func TestCreateDomainRejectsCentralHost(t *testing.T) {
 		},
 	})
 	tenant := createTenant(t, client, pkg, "acme", "")
-	if err := pkg.CreateDomain(client.Context(), tenant.ID, "central.test"); err == nil {
+	if _, err := pkg.CreateDomain(client.Context(), tenant.ID, "central.test"); err == nil {
 		t.Fatal("expected rejection of central domain")
 	}
-	if err := pkg.CreateDomain(client.Context(), tenant.ID, "acme.test"); err != nil {
+	if _, err := pkg.CreateDomain(client.Context(), tenant.ID, "acme.test"); err != nil {
 		t.Fatal(err)
 	}
 }
