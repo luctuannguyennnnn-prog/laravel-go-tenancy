@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.1
+
+- Highlight homepage code examples with Shiki (`github-dark-dimmed`, same as
+  docs) and style injected panels via `:global` so padding, font size, and the
+  split layout work with `set:html` snippets.
+
 ## v0.2.0
 
 - Add `examples/saas-helpdesk`: practical multi-tenant support-desk demo

@@ -55,7 +55,11 @@ const LANG_ALIASES: Record<string, string> = {
 
 const SUPPORTED_LANGS = ["go", "bash", "text", "json", "yaml", "toml"] as const;
 
+/** Dark theme tuned to the site’s near-black code panels (`--ink`). */
+export const CODE_THEME = "github-dark-dimmed" as const;
+
 let highlighter: Highlighter | null = null;
+let highlighterReady: Promise<Highlighter> | null = null;
 let markedReady: Promise<void> | null = null;
 
 function resolveLang(raw: string | undefined, code: string): string {
@@ -82,13 +86,46 @@ function escapeFallback(code: string) {
     .replaceAll(">", "&gt;");
 }
 
+async function getHighlighter(): Promise<Highlighter> {
+  if (!highlighterReady) {
+    highlighterReady = createHighlighter({
+      themes: [CODE_THEME],
+      langs: [...SUPPORTED_LANGS],
+    }).then((h) => {
+      highlighter = h;
+      return h;
+    });
+  }
+  return highlighterReady;
+}
+
+/** Highlight a snippet for marketing / docs (same theme as prose fences). */
+export async function highlightCode(
+  code: string,
+  lang?: string,
+  className = "code-panel",
+): Promise<string> {
+  const resolved = resolveLang(lang, code);
+  const h = await getHighlighter();
+  try {
+    const html = h.codeToHtml(code.trimEnd() + "\n", {
+      lang: resolved,
+      theme: CODE_THEME,
+      tabindex: false,
+    });
+    return html.replace(
+      /<pre class="([^"]*)"/,
+      `<pre class="$1 ${className}"`,
+    );
+  } catch {
+    return `<pre class="shiki ${className}"><code>${escapeFallback(code)}</code></pre>`;
+  }
+}
+
 async function ensureMarked() {
   if (!markedReady) {
     markedReady = (async () => {
-      highlighter = await createHighlighter({
-        themes: ["github-dark-dimmed"],
-        langs: [...SUPPORTED_LANGS],
-      });
+      await getHighlighter();
 
       marked.use(gfmHeadingId());
       marked.use({
@@ -98,7 +135,7 @@ async function ensureMarked() {
             try {
               return highlighter!.codeToHtml(text, {
                 lang: resolved,
-                theme: "github-dark-dimmed",
+                theme: CODE_THEME,
                 tabindex: false,
               });
             } catch {
