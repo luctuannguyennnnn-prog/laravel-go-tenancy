@@ -2,17 +2,13 @@
 
 Minimal multi-database domain-identification demo for Laravel Herd.
 
-Setup, usage, and tear down: **[docs/examples.md](../../docs/examples.md)**
-(Basic section).
+Full instructions: **[docs/examples.md](../../docs/examples.md)** (Basic section).
 
 ```bash
 cd examples/basic
-go mod tidy
-herd link tenancy-basic
+./scripts/setup.sh
 # open http://tenancy-basic.test/
 
-# later, remove the site and local data:
-# herd unlink acme.example.com; herd unlink beta.example.com
-# herd unlink tenancy-basic
-# rm -rf storage
+./scripts/reset-data.sh   # optional: wipe SQLite and reseed on next request
+./scripts/teardown.sh     # unlink Herd site + aliases, remove storage/
 ```

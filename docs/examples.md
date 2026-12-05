@@ -22,23 +22,18 @@ aliases.
 Minimal **multi-database** app with **domain** identification and automatic
 Herd aliases for tenant hosts.
 
+Site name and tenant aliases are defined in
+`examples/basic/scripts/site.sh` (keep in sync with `main.go` / `.env`).
+
 ### Setup
 
 ```bash
 cd examples/basic
-go mod tidy
-herd link tenancy-basic
+./scripts/setup.sh
 ```
 
-`herd link tenancy-basic` registers this directory as a Herd site at
-`http://tenancy-basic.test`. That site name must stay in sync with
-`CentralDomains` / `APP_URL` in the example (both use `tenancy-basic.test`).
-
-Confirm Herd sees a Go driver:
-
-```bash
-herd which   # e.g. LaravelGoValetDriver
-```
+The script runs `go mod tidy`, `herd link tenancy-basic` (site at
+`http://tenancy-basic.test`), and checks `herd which` for a Go driver.
 
 ### Use
 
@@ -64,15 +59,12 @@ herd links
 
 ### Reset data
 
-Wipe the local SQLite files so the next start migrates and seeds again:
+Wipe local SQLite so the next start migrates and seeds again (Herd links stay):
 
 ```bash
 cd examples/basic
-rm -rf storage
+./scripts/reset-data.sh
 ```
-
-Tenant Herd aliases (`acme.example.com`, `beta.example.com`) stay linked until
-you tear the site down or unlink them yourself.
 
 ### Tear down
 
@@ -80,18 +72,7 @@ Remove the Herd site, tenant aliases, and local database files:
 
 ```bash
 cd examples/basic
-
-# Stop the app if Herd still has it running
-herd processes:stop app 2>/dev/null || true
-
-# Unlink tenant aliases created on seed (safe if missing)
-herd unlink acme.example.com 2>/dev/null || true
-herd unlink beta.example.com 2>/dev/null || true
-
-# Unlink the example site itself (removes tenancy-basic.test)
-herd unlink tenancy-basic
-
-rm -rf storage
+./scripts/teardown.sh
 ```
 
 Confirm with `herd links` — `tenancy-basic`, `acme.example.com`, and
@@ -99,7 +80,7 @@ Confirm with `herd links` — `tenancy-basic`, `acme.example.com`, and
 
 ### Without opening the browser first
 
-You can still start the process yourself after linking:
+You can still start the process yourself after setup:
 
 ```bash
 cd examples/basic

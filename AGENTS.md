@@ -52,7 +52,7 @@ export PATH=/usr/local/go/bin:$PATH   # if needed on Cloud VMs
 go test ./...
 go build ./...
 # example (Herd): see docs/examples.md
-cd examples/basic && go mod tidy && herd link tenancy-basic
+cd examples/basic && ./scripts/setup.sh
 ```
 
 ## Out of scope unless explicitly requested
