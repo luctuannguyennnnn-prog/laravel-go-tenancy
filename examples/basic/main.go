@@ -1,11 +1,12 @@
-// Command basic is a minimal multi-tenant demo using laravel-go-tenancy.
+// Command basic is a minimal multi-tenant demo using laravel-go-tenancy on
+// Laravel Herd.
 //
-//	cd examples/basic && go run .
+//	cd examples/basic
+//	herd link tenancy-basic
+//	# then open http://tenancy-basic.test/ — Herd runs `go run .`
 //
-// Seeds acme / beta tenants, then serves on :3847. Visit:
-//
-//	http://acme.localhost:3847/app
-//	http://beta.localhost:3847/app
+// Seeds acme / beta tenants. With Herd active they become
+// acme.example.com.test and beta.example.com.test aliases on this site.
 package main
 
 import (
@@ -28,13 +29,16 @@ import (
 	"github.com/martinshaw/laravel-go-tenancy/models"
 )
 
+// centralHost is the Herd site hostname from `herd link tenancy-basic`.
+const centralHost = "tenancy-basic.test"
+
 func main() {
 	dir := filepath.Join("storage")
 	_ = os.MkdirAll(dir, 0o755)
 
 	pkg := tenancy.New(func(cfg *tenancy.Config) {
 		cfg.Drivers = []db.Driver{sqlite.Driver}
-		cfg.CentralDomains = []string{"localhost"}
+		cfg.CentralDomains = []string{centralHost}
 		cfg.Database.TemplateURL = "sqlite:" + filepath.Join(dir, "{database}")
 		cfg.Database.NamePrefix = "t"
 		cfg.Identification.SingleDomainTenants = true
@@ -50,21 +54,14 @@ func main() {
 		}}
 	})
 
+	// Omit Options.Env so Laravel reads process env (Herd sets SERVER_PORT) and .env.
 	app, err := laravel.New(laravel.Options{
 		Drivers:  []db.Driver{sqlite.Driver},
 		Packages: []laravel.Package{pkg},
-		Env: config.NewEnv(map[string]string{
-			"APP_NAME":     "Tenancy Demo",
-			"APP_KEY":      "base64:jp0V5pahjFoJhAXjJ+2zBPThiMr7CUoFEAqtAloj7fA=",
-			"APP_URL":      "http://localhost:3847",
-			"DATABASE_URL": "sqlite:" + filepath.Join(dir, "central.sqlite"),
-			"SERVER_HOST":  "127.0.0.1",
-			"SERVER_PORT":  "3847",
-		}),
 		Routes: laravel.Routes{
 			Web: func(route *routing.Router, _ *config.Config) {
-				route.Domain("localhost").Get("/", func(r *web.Request) *web.Response {
-					return web.Text("central app — open acme.localhost or beta.localhost")
+				route.Domain(centralHost).Get("/", func(r *web.Request) *web.Response {
+					return web.Text("central app — open acme.example.com.test or beta.example.com.test")
 				})
 				route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing.Router) {
 					route.Get("/app", func(r *web.Request) *web.Response {
@@ -93,6 +90,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "seed:", err)
 		os.Exit(1)
 	}
+	printURLs(pkg)
 
 	if err := app.Run(context.Background()); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -106,8 +104,8 @@ func seed(ctx context.Context, app *laravel.App, pkg *tenancy.Package) error {
 		return err
 	}
 	for _, item := range []struct{ id, domain, body string }{
-		{"acme", "acme.localhost", "hello from acme"},
-		{"beta", "beta.localhost", "hello from beta"},
+		{"acme", "acme.example.com", "hello from acme"},
+		{"beta", "beta.example.com", "hello from beta"},
 	} {
 		exists, err := model.Query[models.Tenant]().WhereEq("id", item.id).Exists(ctx)
 		if err != nil {
@@ -129,4 +127,15 @@ func seed(ctx context.Context, app *laravel.App, pkg *tenancy.Package) error {
 		}
 	}
 	return nil
+}
+
+func printURLs(pkg *tenancy.Package) {
+	if !pkg.HerdActive() {
+		fmt.Fprintln(os.Stderr, "tenancy: Herd aliases inactive — run `herd link tenancy-basic` from this directory first (APP_ENV=local, herd on PATH).")
+		return
+	}
+	fmt.Println("Herd site ready:")
+	fmt.Println("  central  http://" + centralHost + "/")
+	fmt.Println("  acme     http://acme.example.com.test/app")
+	fmt.Println("  beta     http://beta.example.com.test/app")
 }

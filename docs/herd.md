@@ -123,3 +123,5 @@ open http://tenant.example.com.test/
 # Delete the domain through your app, then confirm unlink:
 herd links
 ```
+
+For a ready-made app, see the [basic example](examples.md#basic-examplesbasic).

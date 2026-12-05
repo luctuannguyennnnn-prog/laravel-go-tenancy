@@ -83,6 +83,11 @@ Use `pkg.Universal()` on a single route when you want identify-or-continue witho
 - **Cache / files / sessions / queues:** bootstrappers namespace keys and paths by tenant id; path helpers reject `..` escapes.
 - **Central access:** only via `tenancy.Central(ctx)` after the database bootstrapper has run.
 
+## Examples
+
+Runnable Herd demos live under `examples/`. Setup and usage:
+**[docs/examples.md](docs/examples.md)**.
+
 ## Documentation
 
 See [docs/](docs/) for the full guide:
@@ -101,6 +106,7 @@ See [docs/](docs/) for the full guide:
 - [Commands](docs/commands.md)
 - [Testing](docs/testing.md)
 - [Laravel Herd local aliases](docs/herd.md)
+- [Example applications](docs/examples.md)
 
 ## Requirements
 
