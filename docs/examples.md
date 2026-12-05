@@ -62,11 +62,40 @@ List aliases:
 herd links
 ```
 
-### Reset
+### Reset data
 
-SQLite files under `examples/basic/storage/` are local only. Delete that
-directory (and optionally `herd unlink` tenant aliases) to reseed from scratch
-on the next request.
+Wipe the local SQLite files so the next start migrates and seeds again:
+
+```bash
+cd examples/basic
+rm -rf storage
+```
+
+Tenant Herd aliases (`acme.example.com`, `beta.example.com`) stay linked until
+you tear the site down or unlink them yourself.
+
+### Tear down
+
+Remove the Herd site, tenant aliases, and local database files:
+
+```bash
+cd examples/basic
+
+# Stop the app if Herd still has it running
+herd processes:stop app 2>/dev/null || true
+
+# Unlink tenant aliases created on seed (safe if missing)
+herd unlink acme.example.com 2>/dev/null || true
+herd unlink beta.example.com 2>/dev/null || true
+
+# Unlink the example site itself (removes tenancy-basic.test)
+herd unlink tenancy-basic
+
+rm -rf storage
+```
+
+Confirm with `herd links` — `tenancy-basic`, `acme.example.com`, and
+`beta.example.com` should no longer point at this directory.
 
 ### Without opening the browser first
 

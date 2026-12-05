@@ -7,3 +7,4 @@
 - Seeded tenants: `acme.example.com` / `beta.example.com` → `.test` aliases when Herd is active
 - Keep central and tenant routes from conflicting on the same method+path without `Domain(...)` or distinct paths.
 - SQLite under `storage/` is gitignored; safe to delete between runs.
+- Tear down: `herd unlink` tenant aliases + `tenancy-basic`, then `rm -rf storage` (see docs/examples.md).
