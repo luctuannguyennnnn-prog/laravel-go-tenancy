@@ -28,6 +28,9 @@ route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing
 })
 ```
 
+Runnable Herd demos for each helper live under `examples/` (see
+[Examples](examples.md)).
+
 Resolvers can cache successful lookups when `TENANCY_RESOLVER_CACHE=true`.
 Invalidate with `identification.InvalidateTenant` after updates.
 

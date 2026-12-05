@@ -405,6 +405,19 @@ func (p *Package) LocalDomain(host string) string {
 	return p.herd.LocalDomain(host)
 }
 
+// EnsureHerdAlias rewrites host onto the Herd TLD when aliases are active and
+// runs `herd link`. Returns the local hostname (rewritten or unchanged).
+// Soft-fails CLI errors the same way as CreateTenant / CreateDomain.
+func (p *Package) EnsureHerdAlias(ctx context.Context, host string) string {
+	host = identification.NormalizeHost(host)
+	if host == "" {
+		return ""
+	}
+	local := p.LocalDomain(host)
+	p.ensureHerdAlias(ctx, local)
+	return local
+}
+
 // HerdActive reports whether Herd domain rewrite and aliases are in effect.
 func (p *Package) HerdActive() bool {
 	return p.herd != nil && p.herd.Active()

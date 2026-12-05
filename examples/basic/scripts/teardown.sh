@@ -13,8 +13,8 @@ if ! command -v herd >/dev/null 2>&1; then
 	exit 1
 fi
 
-echo "→ stop Herd app process (if running)"
-herd processes:stop app 2>/dev/null || true
+echo "→ stop Herd app servers for this example"
+stop_herd_app_servers "$root"
 
 for alias in "${TENANT_ALIASES[@]}"; do
 	echo "→ herd unlink ${alias}"

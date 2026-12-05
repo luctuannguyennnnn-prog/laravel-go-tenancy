@@ -2,6 +2,8 @@ package herd_test
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -189,6 +191,37 @@ func TestEnsureSoftFailsCLIError(t *testing.T) {
 		t.Fatalf("expected link error, got %v", err)
 	}
 }
+
+func TestNamedRunnerFallsBackToInstallPath(t *testing.T) {
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "herd")
+	// Echo PATH's first entry so we can assert the bin dir was prepended.
+	script := "#!/bin/sh\nif [ \"$1\" = \"which\" ]; then echo \"Driver PATH_PREFIX=${PATH%%:*}\" ; exit 0; fi\necho \"unexpected: $*\" >&2; exit 1\n"
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	prev := herd.InstallPathsForTest(func(string) []string { return []string{bin} })
+	defer herd.InstallPathsForTest(prev)
+
+	t.Setenv("PATH", dir+"/missing") // force PATH miss; fallback must win
+	r := herd.NamedRunner{Binary: "herd"}
+	got, err := r.LookPath("herd")
+	if err != nil || got != bin {
+		t.Fatalf("LookPath = %q, %v; want %q", got, err, bin)
+	}
+	out, err := r.Run(dir, "which")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "Driver") {
+		t.Fatalf("Run which = %q", out)
+	}
+	if !strings.Contains(out, "PATH_PREFIX="+dir) {
+		t.Fatalf("expected Herd bin prepended to PATH, got %q", out)
+	}
+}
+
 
 type fakeRunner struct {
 	path      string

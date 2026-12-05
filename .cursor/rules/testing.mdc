@@ -12,6 +12,7 @@ alwaysApply: false
 - Domain identification: `client.Get("http://acme.test/path")`, not Host headers alone.
 - Isolation regressions belong in `security_test.go`.
 - Prefer `t.Parallel` only when tests do not share package-level mutable pools incorrectly; pool is per `Package` instance from `newApp`.
-- Example app is under `examples/basic` (own `go.mod` + `replace`); do not break `replace => ../..`.
-- Shared helpers: `newApp` / `newTestApp` / `createTenant` / `seedNote` in `helpers_test.go`.
+- Example apps live under `examples/*/` (each own `go.mod` + `replace => ../..`); do not break the replace.
+- CI runs `go test ./...` and `go build` in every `examples/*/` module (`.github/workflows/ci.yml`).
+- Shared package helpers: `newApp` / `newTestApp` / `createTenant` / `seedNote` in `helpers_test.go`.
 - Feature coverage map: see `docs/testing.md`. Command flags use `Flags(*flag.FlagSet)`, not struct tags.

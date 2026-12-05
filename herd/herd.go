@@ -1,9 +1,10 @@
 // Package herd manages optional Laravel Herd site aliases for tenant domains.
 //
 // Local developer convenience: when aliases are enabled (default), APP_ENV is
-// allowed (default local), the herd binary is on PATH, and the application
-// root is a Herd site (parked or linked), tenant domains are rewritten onto
-// Herd's TLD and linked with `herd link`.
+// allowed (default local), the herd binary is resolvable (PATH, configured
+// path, or Herd's default install location), and the application root is a
+// Herd site (parked or linked), tenant domains are rewritten onto Herd's TLD
+// and linked with `herd link`.
 //
 // Example: creating tenant.example.com stores tenant.example.com.test and runs
 // `herd link tenant.example.com` so Herd serves that hostname. Deleting the
@@ -117,7 +118,8 @@ func (s *Syncer) isActive() bool {
 
 func (s *Syncer) probeLocked() bool {
 	r := s.runner()
-	if _, err := r.LookPath(s.binary()); err != nil {
+	path, err := r.LookPath(s.binary())
+	if err != nil || strings.TrimSpace(path) == "" {
 		return false
 	}
 	dir := s.BasePath
@@ -128,7 +130,24 @@ func (s *Syncer) probeLocked() bool {
 	if err != nil {
 		return false
 	}
-	return strings.TrimSpace(out) != ""
+	return looksLikeHerdWhich(out)
+}
+
+// looksLikeHerdWhich reports whether herd which output indicates a site driver.
+// The herd bash shim exits 0 with an "Error finding executable PHP" message when
+// php is missing from PATH; treat that as inactive.
+func looksLikeHerdWhich(out string) bool {
+	out = strings.TrimSpace(out)
+	if out == "" {
+		return false
+	}
+	lower := strings.ToLower(out)
+	if strings.Contains(lower, "error finding") || strings.Contains(lower, "command not found") {
+		return false
+	}
+	return strings.Contains(out, "served by") ||
+		strings.Contains(out, `"driver"`) ||
+		strings.Contains(out, "Driver")
 }
 
 func (s *Syncer) envAllowed() bool {
