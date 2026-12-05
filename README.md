@@ -24,7 +24,7 @@ import (
 Packages: []laravel.Package{
     tenancy.New(func(cfg *tenancy.Config) {
         cfg.Drivers = []db.Driver{postgres.Driver} // same as Options.Drivers
-        cfg.CentralDomains = []string{"localhost"}
+        cfg.CentralDomains = []string{"localhost", "example.com"}
         cfg.TenantMigrations = tenantMigrations.All
     }),
 },

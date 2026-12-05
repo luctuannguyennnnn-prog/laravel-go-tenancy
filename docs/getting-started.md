@@ -9,13 +9,13 @@ go get github.com/martinshaw/laravel-go-tenancy
 ```go
 tenancy.New(func(cfg *tenancy.Config) {
     cfg.Drivers = []db.Driver{sqlite.Driver} // or postgres.Driver / mysql.Driver
-    cfg.CentralDomains = []string{"localhost"}
+    cfg.CentralDomains = []string{"localhost", "example.com"}
     cfg.Identification.SingleDomainTenants = true
     cfg.TenantMigrations = tenantMigrations.All
 })
 ```
 
-`Config.Drivers` must match the drivers listed in `Options.Drivers`.
+`Config.Drivers` must match the drivers listed in `Options.Drivers`. List every hostname that serves the central app in `CentralDomains` (exact host match — `example.com` does not block tenant hosts like `acme.example.com`).
 
 ## 2. Migrate the central database
 
@@ -50,4 +50,4 @@ route.Middleware(pkg.PreventCentral(), pkg.ByDomain()).Group(func(route *routing
 })
 ```
 
-Visit `http://acme.localhost/` and you should see `acme` while queries hit the tenant database.
+Visit the tenant host (for example `http://acme.example.com/` locally, or `http://acme.example.com.test/` under Herd) and you should see `acme` while queries hit the tenant database.
