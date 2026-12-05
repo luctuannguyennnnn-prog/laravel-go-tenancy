@@ -1,4 +1,4 @@
-# Basic tenancy example
+# <img src="../../docs/assets/logo.svg" alt="" width="28" height="28" /> Basic tenancy example
 
 Minimal **multi-database** demo of [`laravel-go-tenancy`](../..) on
 [Laravel Herd](https://herd.laravel.com). It identifies tenants by **full
@@ -72,13 +72,13 @@ On startup the app:
 ## Routing
 
 Central and tenant both use `/`. They do not conflict because central `/` is
-registered with `route.Domain(centralHost)` while tenant `/` is on the
-any-host table with tenancy middleware. The router prefers a matching domain
-host, then falls through.
+registered with `pkg.OnCentral` (Domain-scoped for each `CentralDomains` host)
+while tenant `/` is on the any-host table with tenancy middleware. The router
+prefers a matching domain host, then falls through.
 
 Early identification is **not** required for this layout. Prefer
-`Domain(...)` (or distinct paths) when central and tenant share a method+path
-without early ID.
+`pkg.OnCentral` / `Domain(...)` (or distinct paths) when central and tenant
+share a method+path without early ID.
 
 ## Hostnames (keep in sync)
 

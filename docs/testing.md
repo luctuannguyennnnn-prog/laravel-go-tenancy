@@ -1,6 +1,6 @@
 # Testing
 
-Use Laravel for Go’s
+Use Laravel Go’s
 <abbr title="go.laravel.com/laraveltest: boots an isolated app per test with APP_ENV=testing and helpers for HTTP, DB refresh, and assertions">laraveltest</abbr>
 package with tenancy installed:
 

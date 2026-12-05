@@ -1,4 +1,4 @@
-# domain-or-subdomain identification example
+# <img src="../../docs/assets/logo.svg" alt="" width="28" height="28" /> domain-or-subdomain identification example
 
 Tries subdomain of the central apex, then full hostname via `pkg.ByDomainOrSubdomain()`.
 

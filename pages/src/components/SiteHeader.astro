@@ -1,0 +1,30 @@
+---
+import BrandMark from "./BrandMark.astro";
+
+interface Props {
+  theme?: "light" | "docs";
+}
+
+const { theme = "light" } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const path = Astro.url.pathname;
+const onDocs = path.includes("/docs/");
+---
+<a class="skip-link" href="#main">Skip to content</a>
+<header class:list={["site-header", theme === "docs" && "site-header--docs"]}>
+  <div class="container site-header__inner">
+    <a class="brand" href={base}>
+      <BrandMark />
+      <span class="brand__name">laravel-go-<span>tenancy</span></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href={`${base}docs/introduction/`} aria-current={onDocs ? "page" : undefined}>Docs</a>
+      <a href={`${base}docs/examples/`}>Examples</a>
+      <a href={`${base}docs/security/`}>Security</a>
+      <a href="https://github.com/martinshaw/laravel-go-tenancy">GitHub</a>
+    </nav>
+    <a class="btn btn-primary header-cta" href={`${base}docs/getting-started/`}>
+      Get started <span class="chev" aria-hidden="true">›</span>
+    </a>
+  </div>
+</header>

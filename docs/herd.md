@@ -1,6 +1,6 @@
 # Laravel Herd local domain aliases
 
-When your Laravel for Go app runs under [Laravel Herd](https://herd.laravel.com)
+When your Laravel Go app runs under [Laravel Herd](https://herd.laravel.com)
 with `APP_ENV=local`, this package can turn each new tenant hostname into a
 Herd site alias automatically so `http://tenant.example.com.test` hits the same
 application as your central site.
@@ -105,7 +105,7 @@ Documented Herd behaviour this feature relies on:
 - `herd unlink <name>` removes that linked hostname.
 - `herd which` reports which driver serves the current working directory; a
   non-empty successful result means the path is a Herd site (parked or linked),
-  including Laravel for Go apps (`go.mod` requires `go.laravel.com`).
+  including Laravel Go apps (`go.mod` requires `go.laravel.com`).
 - Many Herd commands support `--json`; this package only needs `which`,
   `link`, and `unlink`.
 

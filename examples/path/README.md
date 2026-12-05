@@ -1,4 +1,4 @@
-# Path identification example
+# <img src="../../docs/assets/logo.svg" alt="" width="28" height="28" /> Path identification example
 
 Identifies tenants from a `/{tenant}/…` path parameter via `pkg.ByPath()`.
 

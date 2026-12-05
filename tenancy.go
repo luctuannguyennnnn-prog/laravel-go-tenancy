@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/event"
 	"go.laravel.com/model"
+	"go.laravel.com/routing"
 
 	"github.com/martinshaw/laravel-go-tenancy/bootstrappers"
 	"github.com/martinshaw/laravel-go-tenancy/database"
@@ -24,7 +25,7 @@ import (
 	"github.com/martinshaw/laravel-go-tenancy/pipeline"
 )
 
-// Package is the Laravel for Go multi-tenancy package.
+// Package is the Laravel Go multi-tenancy package.
 type Package struct {
 	configure []func(*Config)
 	cfg       Config
@@ -247,6 +248,26 @@ func (p *Package) ByOriginHeader() identification.InitializeTenancyByOriginHeade
 // PreventCentral returns middleware that blocks central hosts on tenant routes.
 func (p *Package) PreventCentral() identification.PreventAccessFromUnwantedDomains {
 	return identification.PreventAccessFromUnwantedDomains{Central: p.cfg.CentralDomains}
+}
+
+// OnCentral registers routes on a Domain-scoped router for every host in
+// CentralDomains. Use this when central and tenant share a method+path without
+// early identification, instead of calling route.Domain for each host:
+//
+//	pkg.OnCentral(route, func(route *routing.Router) {
+//		route.Get("/", centralHome)
+//	})
+func (p *Package) OnCentral(route *routing.Router, register func(*routing.Router)) {
+	if route == nil || register == nil {
+		return
+	}
+	for _, host := range p.cfg.CentralDomains {
+		host = identification.NormalizeHost(host)
+		if host == "" {
+			continue
+		}
+		register(route.Domain(host))
+	}
 }
 
 // EarlyIdentify returns early identification middleware wired to this package.

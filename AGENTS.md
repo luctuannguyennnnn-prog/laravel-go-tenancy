@@ -2,7 +2,7 @@
 
 Module: `github.com/martinshaw/laravel-go-tenancy`  
 Package import root: `github.com/martinshaw/laravel-go-tenancy` (name `tenancy`)  
-Framework: Laravel for Go (`go.laravel.com` v0.1.x), Go **1.27+**
+Framework: Laravel Go (`go.laravel.com` v0.1.x), Go **1.27+**
 
 ## What this repo is
 
@@ -41,6 +41,7 @@ identification/  # middleware + resolvers
 database/        # Pool, managers, BelongsToTenant
 models/ migrations/ jobs/ pipeline/ events/
 docs/            # user-facing docs
+pages/           # GitHub Pages marketing site (builds from docs/)
 examples/*/      # Herd demos per identification method (replace → ../..)
 *_test.go        # laraveltest; domain hosts use http://tenant.test/...
 ```
@@ -71,6 +72,7 @@ Postgres RLS, parallel PHP-style `-p` migrate (we already have bounded goroutine
 
 ## When changing behavior
 
-- Update matching `docs/*.md` briefly.
+- Update matching `docs/*.md` briefly, then any README that links or summarizes that doc (root + `examples/*/`).
+- Keep the GitHub Pages site honest: `pages/` builds from `docs/` (see `pages/scripts/sync-docs.mjs`); adjust `pages/src/lib/docs.ts` nav when docs are added/removed, and update marketing copy/snippets in `pages/src` when public behavior claims change.
 - Extend `security_test.go` for any isolation-sensitive change.
 - Keep `Register` idempotent (Laravel may call it more than once).

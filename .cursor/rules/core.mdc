@@ -6,7 +6,7 @@ alwaysApply: true
 # laravel-go-tenancy — core
 
 - Module path: `github.com/martinshaw/laravel-go-tenancy`. Do not rename casually.
-- This is a Laravel for Go **package** (`laravel.Package`), not a full application.
+- This is a Laravel Go **package** (`laravel.Package`), not a full application.
 - Start from `AGENTS.md` and the files it lists; do not dump entire `docs/` into context.
 - **Context = request/job tenant state.** **Service (`*tenancy.Package`) = pool/config/helpers.**
 - Never store the current tenant in globals/singletons.
@@ -14,4 +14,5 @@ alwaysApply: true
 - Do not mention or brand competing PHP tenancy libraries in README/docs.
 - Prefer extending existing patterns in `tenancy.go`, `identification/`, `bootstrappers/`, `database/`.
 - After Go edits: `go test ./...`. Isolation changes require `security_test.go` updates.
+- Feature add/change/remove: keep `docs/`, README links/snippets, and `pages/` marketing claims in sync (see docs rule).
 - Example identification demos: `examples/*/` — run their tests when changing examples or CI.

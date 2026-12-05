@@ -1,7 +1,7 @@
 # Commands
 
 The package registers four Artisan-style console commands when it is listed in
-`Packages`. Run them with the Laravel for Go CLI (`laravel …`) against an app
+`Packages`. Run them with the Laravel Go CLI (`laravel …`) against an app
 that has already migrated the <abbr title="shared application database that stores tenants, domains, and other non-tenant rows">central</abbr>
 database.
 

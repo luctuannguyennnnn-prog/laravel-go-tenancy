@@ -1,9 +1,8 @@
 # Example applications
 
 Runnable demos that show how to wire `laravel-go-tenancy` into a Laravel for
-Go app. Each example lives under `examples/` as its **own Go module** (with a
-local `replace` to the library at the repo root) so you can add more demos
-without changing the published module path.
+Go app. Each example lives under `examples/` as its **own Go module** so you
+can add more demos without changing the published module path.
 
 These examples target [Laravel Herd](https://herd.laravel.com): Herd builds and
 starts the app on demand when you open the `.test` site. See also
@@ -58,7 +57,7 @@ Herd starts a separate `go run .` per linked hostname (central + each tenant
 alias). After code or data changes, use `./scripts/reset-data.sh` (or
 `teardown.sh`) so every alias picks up a fresh process.
 
-## Basic (`examples/basic`) — domain
+## Basic (`examples/basic`): domain
 
 Multi-database app with **full hostname** identification and automatic Herd
 aliases for tenant hosts.
@@ -89,13 +88,13 @@ column stores the subdomain label (`acme`); Herd aliases are `acme.{apex}`.
 
 ## Domain or subdomain (`examples/domain-or-subdomain`)
 
-`pkg.ByDomainOrSubdomain()` — subdomain of the apex when applicable, otherwise
+`pkg.ByDomainOrSubdomain()`: subdomain of the apex when applicable, otherwise
 full host. Demo seeds `acme` as a subdomain tenant and `beta.custom.test` as a
 full-domain tenant.
 
 ## Request data (`examples/request-data`)
 
-`pkg.ByRequestData()` — header `X-Tenant`, then query `tenant`, then cookie
+`pkg.ByRequestData()`: header `X-Tenant`, then query `tenant`, then cookie
 `tenant` (same host for all tenants).
 
 ```bash
@@ -104,7 +103,7 @@ curl -H 'X-Tenant: acme' http://laravel-go-tenancy-example-request-data.com.test
 
 ## Origin (`examples/origin`)
 
-`pkg.ByOriginHeader()` — tenant from the host of the `Origin` header (CORS-style
+`pkg.ByOriginHeader()`: tenant from the host of the `Origin` header (CORS-style
 clients).
 
 ```bash
